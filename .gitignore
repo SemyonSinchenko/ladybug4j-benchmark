@@ -1,0 +1,55 @@
+# --- Agent / harness local state (never commit) ---
+.local/
+.agent-shell/
+.claude-container/
+.claude/settings.local.json
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Datasets, generated data, engine databases ---
+data/
+datasets/
+*.db
+*.wal
+*.duckdb
+*.duckdb.wal
+*.lbug
+*.kuzu
+neo4j-data/
+
+# --- Raw run outputs & profiler artifacts ---
+results/raw/
+profiles/
+*.jfr
+*.hprof
+perf.data*
+flamegraph*.svg
+*.folded
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+build/
+dist/
+
+# --- JVM / Rust ---
+target/
+.gradle/
+*.class
+
+# --- Editors / OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store

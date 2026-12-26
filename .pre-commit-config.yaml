@@ -1,0 +1,22 @@
+# Install on the host (where .git is writable):  pre-commit install
+# Run manually:                                   pre-commit run --all-files
+#
+# gitleaks MUST stay the first hook: secret scanning runs before anything else.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]  # datasets/results never belong in git
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+        args: ["--markdown-linebreak-ext=md"]
