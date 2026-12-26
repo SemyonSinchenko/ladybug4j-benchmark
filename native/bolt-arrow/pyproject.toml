@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+name = "lb4j-bolt"
+version = "0.1.0"
+description = "Bolt client (neo4rs) that returns pyarrow Tables without per-row Python work"
+requires-python = ">=3.12"
+license = "Apache-2.0 OR WTFPL"
+dependencies = ["pyarrow>=18"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "lb4j_bolt._native"
+features = ["pyo3/extension-module"]

@@ -13,10 +13,13 @@ stricter harness and broader workloads.
 | Engine            | Role     |
 |-------------------|----------|
 | Neo4j Community   | baseline |
-| Neo4j + Relate    | candidate |
+| Relate            | candidate (embedded, in-memory; not in spill groups) |
 | Ladybug           | candidate |
 | DuckPGQ           | candidate |
 | lance-csr         | candidate |
+| ladybug4j         | later (operator's columnar Java engine; Arrow + Bolt APIs) |
+
+Project name `ladybug4j-benchmark`, package `lb4j_bench`, CLI `lb4j-bench`.
 
 ### Workloads (result groups)
 
@@ -37,7 +40,8 @@ Results are always reported **per group**, never only as a single total.
      and edges inside traversals
    - `triangles` — pure triangle counting
    - `degrees` — degree-like queries, 2-hop neighborhood counting
-5. **Spilling** (only engines that support out-of-core execution), run under
+5. **Spilling** (only engines that support out-of-core execution; others are
+   reported as "not supported", e.g. Relate), run under
    systemd scopes with memory limits intentionally *below* the working set:
    - `spill-join` — out-of-core join
    - `spill-planner` — e.g. `edges GROUP BY src COUNT(*) LEFT JOIN vertices`;
@@ -48,9 +52,11 @@ Results are always reported **per group**, never only as a single total.
 
 ## Fairness rules (non-negotiable)
 
-- **Measure only the engine.** Timed region = submit query → all result rows
-  consumed in the engine's native client format. No conversion to
-  Polars/Pandas/Arrow inside the timed region for any engine.
+- **Measure only the engine.** Timed region = submit query → all rows
+  materialized as a `pyarrow.Table`. Arrow-native engines return their own
+  Arrow output; Bolt engines use the native `lb4j_bolt` client (Rust, no
+  per-row Python). No Polars/Pandas conversion in the timed region.
+- **Ingest is not measured** (for now); building databases is untimed setup.
 - **Equal result semantics.** Every engine must return the same result for a
   query; correctness is checked against a reference (outside the timed region)
   before timings are accepted.
@@ -81,13 +87,37 @@ py-spy, …):
 
 ## Repository layout
 
+Full map: `.agents/memory/architecture-map.md` (keep it current).
+
 | Path               | Purpose                                         | In git |
 |--------------------|-------------------------------------------------|--------|
 | `AGENTS.md`        | These rules (`CLAUDE.md` just imports it)       | yes    |
+| `src/lb4j_bench/engines/` | Engine adapters — keep them SIMPLE       | yes    |
+| `src/lb4j_bench/harness/` | Timing, isolation, servers, validation   | yes    |
+| `native/bolt-arrow/` | `lb4j_bolt`: pyo3 + neo4rs Bolt → Arrow client | yes    |
+| `queries/`, `configs/` | Query texts and engine/suite/limit configs  | yes    |
+| `docs/`            | **Reserved for humans** (future website)        | yes    |
 | `.agents/memory/`  | Shared, small, durable agent notes              | yes    |
 | `.local/agents/`   | Local agent scratch notes                       | no     |
 | `.agent-shell/`    | Local harness transcripts                       | no     |
-| `data/`, `datasets/`, `results/raw/`, `profiles/` | Generated artifacts | no |
+| `/data`, `/datasets`, `/servers`, `/results/raw`, `/profiles` | Generated artifacts | no |
+
+## License
+
+Dual-licensed: `Apache-2.0 OR WTFPL`, at the user's choice (`LICENSE`,
+`LICENSE-APACHE`, `LICENSE-WTFPL`). New files need no per-file headers; if a
+header is used, it must be `SPDX-License-Identifier: Apache-2.0 OR WTFPL`.
+Do not add dependencies whose licenses are incompatible with Apache-2.0.
+
+## Development
+
+```bash
+uv sync --all-extras                 # builds native/bolt-arrow via maturin
+uv run pytest                        # Neo4j tests need LB4J_NEO4J_URI / _PASSWORD
+uv run ruff check . && uv run ruff format .
+cargo clippy --manifest-path native/bolt-arrow/Cargo.toml --release
+```
+After changing Rust code, rebuild with `uv sync --reinstall-package lb4j-bolt`.
 
 ## Agent working rules
 
@@ -103,6 +133,11 @@ py-spy, …):
     *why*, gotchas). Keep it small; one fact per file; update the index in
     `.agents/memory/README.md`. No secrets or machine-specific details.
   - `.local/agents/` — anything local, experimental, or personal.
+- **Engines stay simple:** engine adapters contain only open/load/run/close.
+  Timing, warm-up, retries, limits, profiling, and validation belong in the
+  harness. If an adapter needs more, extend the harness instead.
+- **docs/ is for humans.** Agents do not put architecture notes, plans, or
+  maps there — use `.agents/memory/` (shared) or `.local/agents/` (local).
 - **Scope:** keep changes minimal and focused on the task; do not add engines,
   datasets, or query groups that are not listed above without asking.
 - **Reproducibility first:** any new benchmark code must be runnable from a

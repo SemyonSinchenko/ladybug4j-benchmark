@@ -1,0 +1,25 @@
+[package]
+name = "lb4j-bolt"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0 OR WTFPL"
+publish = false
+description = "Bolt (neo4rs) client that materializes results directly into Arrow for Python"
+
+[lib]
+name = "_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+neo4rs = "0.8.1"
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py312"] }
+pyo3-arrow = "0.21"
+arrow-array = "60.3"
+arrow-schema = "60.3"
+tokio = { version = "1", features = ["rt"] }
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"   # keep symbols usable for perf / flamegraphs

@@ -1,0 +1,22 @@
+"""Engine name -> class. Imports are lazy so each engine's extra is optional."""
+
+from importlib import import_module
+
+from lb4j_bench.engines.base import Engine
+
+_ENGINES = {
+    "neo4j-community": "lb4j_bench.engines.neo4j_community:Neo4jCommunity",
+    "relate": "lb4j_bench.engines.relate:Relate",
+    "ladybug": "lb4j_bench.engines.ladybug:Ladybug",
+    "duckpgq": "lb4j_bench.engines.duckpgq:DuckPGQ",
+    "lance-csr": "lb4j_bench.engines.lance_csr:LanceCsr",
+}
+
+
+def names() -> list[str]:
+    return list(_ENGINES)
+
+
+def get(name: str) -> type[Engine]:
+    module, cls = _ENGINES[name].split(":")
+    return getattr(import_module(module), cls)

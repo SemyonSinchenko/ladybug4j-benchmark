@@ -1,0 +1,50 @@
+[project]
+name = "ladybug4j-benchmark"
+version = "0.1.0"
+description = "Fair, reproducible benchmark of graph engines (LDBC + custom workloads)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0 OR WTFPL"
+license-files = ["LICENSE", "LICENSE-APACHE", "LICENSE-WTFPL"]
+dependencies = [
+    "pyarrow>=18",
+]
+
+[project.optional-dependencies]
+# One extra per engine; install only what you benchmark.
+neo4j = ["lb4j-bolt"]           # neo4j-community (Bolt via native/bolt-arrow)
+ladybug = ["ladybug>=0.24"]
+duckpgq = ["duckdb>=2.0"]        # duckpgq extension is installed at runtime
+lance-csr = ["lance-csr>=0.20"]
+relate = ["relate-db>=1.7"]
+all = ["ladybug4j-benchmark[neo4j,ladybug,duckpgq,lance-csr,relate]"]
+
+[project.scripts]
+lb4j-bench = "lb4j_bench.harness.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8", "maturin>=1.9,<2"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lb4j_bench"]
+
+[tool.uv.workspace]
+members = ["native/bolt-arrow"]
+
+[tool.uv.sources]
+lb4j-bolt = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["neo4j: needs a running Neo4j (set LB4J_NEO4J_URI etc.)"]

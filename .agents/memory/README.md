@@ -10,4 +10,4 @@ Rules:
 - Keep this index updated; delete notes that become wrong.
 
 Index:
-- (empty)
+- [architecture-map.md](architecture-map.md) — repo layout, engine contract, process model (DRAFT)

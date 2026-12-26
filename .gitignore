@@ -12,19 +12,20 @@
 *.key
 
 # --- Datasets, generated data, engine databases ---
-data/
-datasets/
+/data/
+/datasets/
 *.db
 *.wal
 *.duckdb
 *.duckdb.wal
 *.lbug
 *.kuzu
-neo4j-data/
+/neo4j-data/
+/servers/
 
 # --- Raw run outputs & profiler artifacts ---
-results/raw/
-profiles/
+/results/raw/
+/profiles/
 *.jfr
 *.hprof
 perf.data*
@@ -53,3 +54,7 @@ target/
 .vscode/
 *.swp
 .DS_Store
+
+# --- Native extension build artifacts (maturin develop) ---
+native/**/python/**/*.so
+native/**/python/**/*.pyd

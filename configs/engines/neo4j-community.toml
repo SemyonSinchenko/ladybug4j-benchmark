@@ -1,0 +1,16 @@
+# Example engine config (draft). Everything that affects performance must be here.
+version = "2026.11.0"
+
+[server]
+heap_initial = "8g"
+heap_max = "8g"
+pagecache = "16g"
+jvm_extra = []            # e.g. ["-XX:+UseZGC"]; profilers via `lb4j-bench one --jvm-arg ...`
+
+[client]
+fetch_size = 100000       # rows per Bolt PULL (neo4rs default 200 is ~2x slower on big results)
+
+[warmup]
+policy = "until-stable"   # fixed | time | until-stable
+max_iterations = 50
+cv_threshold = 0.05
