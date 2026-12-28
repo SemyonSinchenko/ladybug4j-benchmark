@@ -18,7 +18,7 @@ Each number is a **geometric mean over the queries of one group** of `median lat
 
 ![Speedup bars, SF {{ sec.sf }}]({{ sec.bars }})
 
-| group |{% for e in show %} {{ e }} |{% endfor %}
+| group |{% for e in show %} {{ e | lab }} |{% endfor %}
 
 |---|{% for e in show %}---:|{% endfor %}
 

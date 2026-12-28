@@ -7,7 +7,7 @@ set border 1 lc rgb "#9c9c9c"
 set xlabel "query executions (query × dataset)"
 set xrange [0:{{ total }}]
 set yrange [-0.6:{{ bars | length - 0.4 }}]
-set ytics ({% for b in bars %}"{{ b.name }}" {{ b.y }}{{ ", " if not loop.last }}{% endfor %}) scale 0
+set ytics ({% for b in bars %}"{{ b.name | lab }}" {{ b.y }}{{ ", " if not loop.last }}{% endfor %}) scale 0
 set lmargin 18
 set key outside bottom center horizontal maxcols 4 width 1
 {% for b in bars %}

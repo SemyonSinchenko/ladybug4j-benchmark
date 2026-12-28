@@ -54,6 +54,8 @@ color = "#ee7fac"
 access = "Embedded (Python, Arrow IPC)"
 source = "Published `relate-db` wheel (PyPI) + release binary for import"
 about = "In-memory Rust graph engine, Cypher. Not part of the spill groups."
+mark = "†"   # footnote marker on every result of this engine (site/build.py)
+note = "Relate keeps the whole database in memory: opening it (setup, never timed, like every engine's start-up) decodes all of it into RAM. SNB SF1: 28 s, from 392 MB on disk to 8.5 GB in memory; SNB SF0.1: 2 s, 40 MB to 0.93 GB (relate-db 1.7.0, measured on the benchmark instance)."
 
 [[engines]]
 name = "relate-bolt"
@@ -61,6 +63,8 @@ color = "#ee7fac"
 access = "Bolt 4.4 server"
 source = "Published `relate` release binary (`relate serve --bolt`)"
 about = "The same Relate release and database as `relate`, behind its Bolt server."
+mark = "†"   # footnote marker on every result of this engine (site/build.py)
+note = "Relate keeps the whole database in memory: opening it (setup, never timed, like every engine's start-up) decodes all of it into RAM. SNB SF1: 28 s, from 392 MB on disk to 8.5 GB in memory; SNB SF0.1: 2 s, 40 MB to 0.93 GB (relate-db 1.7.0, measured on the benchmark instance)."
 
 [[engines]]
 name = "ladybug4j"

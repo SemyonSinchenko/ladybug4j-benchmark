@@ -20,6 +20,10 @@ sidebar_position: {{ pos }}
 {% for e in rengines %}
 | `{{ e }}` | {{ run.meta.engine_versions.get(e, "") | esc }} |
 {% endfor %}
+{% if engine_notes %}
+
+{{ engine_notes }}
+{% endif %}
 
 {% include "_legend.md.j2" %}
 
@@ -38,7 +42,7 @@ sidebar_position: {{ pos }}
 
 {% endfor %}
 
-| query |{% for e in rengines %} {{ e }} |{% endfor %}
+| query |{% for e in rengines %} {{ e | lab }} |{% endfor %}
 
 |---|{% for e in rengines %}---:|{% endfor %}
 

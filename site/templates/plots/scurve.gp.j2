@@ -19,5 +19,5 @@ EOD
 {% endfor %}
 plot \
 {% for s in series %}
-  $c{{ loop.index }} using 1:2 with lines lw 2 lc rgb "{{ s.color }}" title "{{ s.name }} (n={{ s.n }})"{{ ", \\" if not loop.last }}
+  $c{{ loop.index }} using 1:2 with lines lw 2 lc rgb "{{ s.color }}" title "{{ s.name | lab }} (n={{ s.n }})"{{ ", \\" if not loop.last }}
 {% endfor %}

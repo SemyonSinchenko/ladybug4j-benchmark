@@ -22,8 +22,8 @@ EOD
 plot \
 {% for s in series %}
 {% if s.points %}
-  $s{{ loop.index }} using 1:5:2:3:4:5 with boxxyerror fc rgb "{{ s.color }}" fs solid 1.0 border lc rgb "#ffffff" title "{{ s.name }}"{{ ", \\" if not loop.last }}
+  $s{{ loop.index }} using 1:5:2:3:4:5 with boxxyerror fc rgb "{{ s.color }}" fs solid 1.0 border lc rgb "#ffffff" title "{{ s.name | lab }}"{{ ", \\" if not loop.last }}
 {% else %}
-  keyentry with boxes fc rgb "{{ s.color }}" fs solid 1.0 title "{{ s.name }} (no data)"{{ ", \\" if not loop.last }}
+  keyentry with boxes fc rgb "{{ s.color }}" fs solid 1.0 title "{{ s.name | lab }} (no data)"{{ ", \\" if not loop.last }}
 {% endif %}
 {% endfor %}

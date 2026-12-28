@@ -117,9 +117,12 @@ def load(cfg: dict[str, Any]) -> list[Run]:
 class Plots:
     """Renders templates/plots/<kind>.gp.j2 to SVG with gnuplot (in parallel at the end)."""
 
-    def __init__(self, env: jinja2.Environment, colors: dict[str, str]):
+    def __init__(
+        self, env: jinja2.Environment, colors: dict[str, str], marks: dict[str, str] | None = None
+    ):
         self.env = env
         self.colors = colors
+        self.marks = marks or {}  # engine -> footnote marker on each of its results (site.toml)
         self.jobs: list[tuple[str, Path]] = []
 
     def _add(self, kind: str, out: Path, **ctx: Any) -> str:
@@ -231,14 +234,16 @@ class Plots:
         cell: dict[tuple[str, str], tuple], lmargin: int = 17,
     ) -> str:  # fmt: skip
         """`cell[(group, engine)]` = (geomean, n) or (geomean, n, geomean_t, n_t); a cell with
-        geomean_t (timeouts counted as the limit) gets a `*`, explained by `timeout_note`."""
+        geomean_t (timeouts counted as the limit) gets a `*`, explained by `timeout_note`; an
+        engine with a `mark` in site.toml gets it on every cell (explained by `engine_note`)."""
         cells = []
         for i, g in enumerate(groups):
             for j, e in enumerate(engines):
                 v, n, *t = cell.get((g, e), (None, 0))
                 fill, ink = diverging(v)
                 label = "–" if v is None else (f"{v:.3g}×" if v < 1000 else f"{v:.0f}×")
-                label += "^{*}" if t and t[0] else ""
+                sup = ("*" if t and t[0] else "") + (self.marks.get(e, "") if v else "")
+                label += f"^{{{sup}}}" if sup else ""
                 cells.append({"x": j, "y": len(groups) - 1 - i, "fill": fill, "ink": ink,
                               "label": label})  # fmt: skip
         longest = max((len(e) for e in engines), default=8)
@@ -360,6 +365,20 @@ def timeout_note(
     return head + "; ".join(items) + "."
 
 
+def engine_note(engines: list[str], eng_cfg: dict[str, dict[str, Any]]) -> str:
+    """Footnotes for engines with a `mark` (site.toml), once per distinct marker."""
+    seen: dict[str, str] = {}
+    for e in engines:
+        c = eng_cfg.get(e, {})
+        if c.get("mark") and c.get("note"):
+            seen.setdefault(c["mark"], c["note"])
+    return "\n\n".join(f"<sup>{m}</sup> {n}" for m, n in seen.items())
+
+
+def notes(*parts: str) -> str:
+    return "\n\n".join(p for p in parts if p)
+
+
 def x_star(c: tuple | dict[str, Any] | None) -> str:
     """Speedup table cell (a heatmap cell tuple or a published speedup entry); `*` marks a
     group whose timeout-counted geomean is given in the footnote (`timeout_note`)."""
@@ -442,7 +461,10 @@ def main() -> None:
         env.globals.update(colors=colors, baseline=baseline, kinds=kinds, bolt_only=bolt_only)
     pages.filters["view_link"] = lambda v: f"[{v[1]}](../{v[0]}/)"
     plots_env.filters["rgbint"] = lambda h: int(h.lstrip("#"), 16)
-    plots = Plots(plots_env, colors)
+    marks = {e: c["mark"] for e, c in eng_cfg.items() if c.get("mark")}
+    plots_env.filters["lab"] = lambda e: f"{e}{marks.get(e, '')}"  # legend / axis names
+    pages.filters["lab"] = lambda e: f"{e}<sup>{marks[e]}</sup>" if e in marks else e
+    plots = Plots(plots_env, colors, marks)
 
     repo = os.environ.get("GITHUB_REPOSITORY")
     server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
@@ -510,7 +532,8 @@ def main() -> None:
                     f"Speedup vs {baseline}, SF {sf} (geometric mean per group)",
                     perf, show, cellv,
                 ),
-                "note": timeout_note(perf + spill, show, cellv, limit_s),
+                "note": notes(timeout_note(perf + spill, show, cellv, limit_s),
+                              engine_note(show, eng_cfg)),
                 "bars": plots.ratio_bars(
                     img / f"{slug}-sf{sf}-bars.svg",
                     f"Speedup vs {baseline}, SF {sf} (log scale; the line at 1× is {baseline})",
@@ -604,7 +627,12 @@ def main() -> None:
         write(
             DOCS / "runs" / f"{r.name}.md",
             pages.get_template("run.md.j2").render(
-                run=r, pos=runs.index(r) + 2, rengines=rengines, datasets=dsecs, **ctx_common
+                run=r,
+                pos=runs.index(r) + 2,
+                rengines=rengines,
+                datasets=dsecs,
+                engine_notes=engine_note(rengines, eng_cfg),
+                **ctx_common,
             ),
         )
     write(DOCS / "runs" / "index.md", pages.get_template("runs.md.j2").render(**ctx_common))
@@ -644,9 +672,12 @@ def main() -> None:
                    if any(eng_cfg.get(e, {}).get("mode_of") == p for e in main_engines)},
             expr_groups=expr,
             graph_groups=graph,
-            note_ldbc=timeout_note(ldbc, main_engines, cellv, limit_s),
-            note_expr=timeout_note(expr, main_engines, cellv, limit_s),
-            note_graph=timeout_note(graph, main_engines, cellv, limit_s),
+            note_ldbc=notes(timeout_note(ldbc, main_engines, cellv, limit_s),
+                            engine_note(main_engines, eng_cfg)),
+            note_expr=notes(timeout_note(expr, main_engines, cellv, limit_s),
+                            engine_note(main_engines, eng_cfg)),
+            note_graph=notes(timeout_note(graph, main_engines, cellv, limit_s),
+                             engine_note(main_engines, eng_cfg)),
             heatmap_ldbc=plots.heatmap(
                 home_img / f"home-sf{top}-ldbc-heatmap.svg",
                 f"LDBC-derived groups: speedup vs {baseline}, SF {top}", ldbc, main_engines, cellv,
@@ -661,7 +692,7 @@ def main() -> None:
                 main_engines, cellv,
             ),
             temporal=home_temporal(
-                cfg.get("home_temporal"), runs, main_engines, plots, home_img, limit_s
+                cfg.get("home_temporal"), runs, main_engines, plots, home_img, limit_s, eng_cfg
             ),
             **ctx_common,
         ),
@@ -677,6 +708,7 @@ def home_temporal(
     plots: Plots,
     img: Path,
     limit_s: float,
+    eng_cfg: dict[str, dict[str, Any]],
 ) -> dict[str, Any] | None:
     """Heatmap of query families x engines, relative to hc["baseline"] (see site.toml)."""
     if not hc:
@@ -712,7 +744,7 @@ def home_temporal(
             cellv,
             lmargin=max(17, 3 + max(map(len, labels))),
         ),
-        "note": timeout_note(labels, shown, cellv, limit_s),
+        "note": notes(timeout_note(labels, shown, cellv, limit_s), engine_note(shown, eng_cfg)),
     }
 
 

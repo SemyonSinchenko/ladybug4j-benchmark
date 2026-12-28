@@ -120,7 +120,11 @@ cache state, git sha. Env snapshot stored once per run.
 Relate (github.com/relatedb/relate) is a standalone embedded, in-memory Rust
 engine — NOT a Neo4j add-on. Benchmarked embedded via `relate-db`
 (`Database.execute_arrow` -> Arrow IPC bytes, keeps RETURN order; IPC decode
-~0.3 ms for 1M rows). No paging => excluded from spill groups. Gotcha: an EMPTY result types
+~0.3 ms for 1M rows). No paging => excluded from spill groups. Measured 2026-12-28 (1.7.0): the store is
+Parquet segments + WAL + manifest; opening decodes ALL of it into anonymous memory (no mmap,
+queries add ~nothing): SNB SF0.1 40 MB on disk -> 0.93 GB RSS (2 s), SNB SF1 392 MB -> 8.5 GB
+(28 s, untimed setup); FinBench SF0.1 35 MB -> 0.13 GB. SNB/LSQB SF10 would need ~85 GB:
+does not fit m7a.4xlarge (64 GiB, 56G cap). Gotcha: an EMPTY result types
 columns loosely (an int column came back as `string`) — validate.py must not
 compare types of empty results.
 `relate-bolt` (added 2026-12-27): `relate serve --bolt --read-only` from the same release
