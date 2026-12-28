@@ -1,0 +1,25 @@
+dataset = "snb"
+title = "All (Person, friend's Post with text) pairs sorted by Post content, middle page"
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+# Working set: full sort by Post.content (avg ~116 B; NULL content excluded) of every
+# (Person, friend's Post) pair; SKIP = half the row count (from [params]).
+#   SF0.1: 1.1 M rows; DuckDB needs 192-256 MB without spilling.
+#   SF1: ~15 M rows x ~150 B ~ 2-3 GB. Result: 10 rows.
+
+[params]
+# skip = half of the pair count = sum_b deg(b) * textPosts(b) / 2
+sql = """
+SELECT (sum(k.d * c.n) // 2)::BIGINT AS skip
+FROM (
+  SELECT p, count(*) AS d FROM (
+    SELECT src AS p FROM {KNOWS:Person:Person} UNION ALL SELECT dst FROM {KNOWS:Person:Person}
+  ) GROUP BY p
+) k
+JOIN (
+  SELECT h.dst AS p, count(*) AS n
+  FROM {HAS_CREATOR:Post:Person} h JOIN {Post} po ON po.id = h.src
+  WHERE po.content IS NOT NULL
+  GROUP BY h.dst
+) c ON c.p = k.p
+"""
+count = 1

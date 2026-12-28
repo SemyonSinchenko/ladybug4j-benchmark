@@ -1,0 +1,16 @@
+dataset = "snb"
+title = "IC 12: Expert search"
+
+[params]
+# Not official LDBC parameters; selection rule: see NOTES.md
+sql = """
+WITH k AS (SELECT src AS a, dst AS b FROM {KNOWS:Person:Person}
+         UNION ALL SELECT dst, src FROM {KNOWS:Person:Person}),
+  top AS (SELECT a AS personId, row_number() OVER (ORDER BY count(*) DESC, a) AS rk
+          FROM k GROUP BY a),
+  cls AS (SELECT tc.name, row_number() OVER (ORDER BY count(*) DESC, tc.name) AS rk
+          FROM {HAS_TYPE:Tag:TagClass} ht JOIN {TagClass} tc ON tc.id = ht.dst GROUP BY tc.name)
+SELECT top.personId, cls.name AS tagClassName FROM top JOIN cls USING (rk)
+WHERE top.rk <= 5 ORDER BY top.rk
+"""
+count = 5

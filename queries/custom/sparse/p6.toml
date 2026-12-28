@@ -1,0 +1,19 @@
+dataset = "snb"
+title = "Sparse edge filter, 1% of LIKES edges (l.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person"
+
+[params]
+# 5 disjoint creationDate windows [lo, hi), each holding 1% of the edges (exact up to timestamp
+# ties), starting at the 10/30/50/70/85 % rank positions. Achieved selectivity: NOTES.md.
+sql = """
+WITH x AS (
+  SELECT creationDate AS d, row_number() OVER (ORDER BY creationDate, id) - 1 AS r
+  FROM (SELECT src AS id, creationDate FROM {LIKES:Person:Post} UNION ALL SELECT src, creationDate FROM {LIKES:Person:Comment})
+), n AS (SELECT count(*) AS n FROM x),
+w AS (SELECT unnest([0.10, 0.30, 0.50, 0.70, 0.85]) AS s)
+SELECT lo.d AS lo, hi.d AS hi
+FROM w, n
+JOIN x lo ON lo.r = CAST(floor(w.s * n.n) AS BIGINT)
+JOIN x hi ON hi.r = CAST(floor(w.s * n.n) AS BIGINT) + CAST(ceil(n.n * 0.01) AS BIGINT)
+ORDER BY w.s
+"""
+count = 5

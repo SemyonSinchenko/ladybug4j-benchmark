@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 1: Posting summary"
+
+[params]
+sql = "SELECT * FROM {params:bi-1} LIMIT 5"
+count = 5

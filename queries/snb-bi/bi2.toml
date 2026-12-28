@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 2: Tag evolution"
+
+[params]
+sql = "SELECT * FROM {params:bi-2a} LIMIT 5"
+count = 5

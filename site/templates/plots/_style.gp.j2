@@ -1,0 +1,13 @@
+{# Shared look: white surface, recessive axes/grid, text in text inks (never series colors). #}
+set encoding utf8
+set terminal svg size {{ width | default(880) }},{{ height | default(460) }} fixed noenhanced font "sans,13" background rgb "#ffffff"
+set output "{{ out }}"
+set datafile missing "NaN"
+set border 3 lc rgb "#9c9c9c" lw 1
+set tics nomirror out textcolor rgb "#666666" scale 0.5
+set title textcolor rgb "#191919" font "sans,14"
+set xlabel textcolor rgb "#666666"
+set ylabel textcolor rgb "#666666"
+set key textcolor rgb "#191919" samplen 1.2 spacing 1.1 font "sans,12"
+set grid ytics lc rgb "#ebebeb" lw 1 dt 1
+set grid noxtics

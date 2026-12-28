@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 8: Central person for a tag"
+
+[params]
+sql = "SELECT * FROM {params:bi-8a} LIMIT 5"
+count = 5

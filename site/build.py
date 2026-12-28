@@ -1,0 +1,711 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["jinja2>=3.1"]
+# ///
+"""Generate the site's pages and plots from results/published (run: `uv run site/build.py`).
+
+    results/published/<run>/run.json, <dataset>.json   (lb4j-bench publish)
+    site/site.toml                                      engines, colors, run titles, groups
+    site/templates/pages/*.md.j2   ->  site/docs/**.md          (Docusaurus pages)
+    site/templates/plots/*.gp.j2   ->  site/docs/**/img/*.svg   (gnuplot, at build time)
+
+No numbers are computed here beyond counting statuses and sorting: latencies, validation
+and geometric means come from lb4j_bench.report (via publish). Needs gnuplot >= 5.4.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import jinja2
+
+SITE = Path(__file__).resolve().parent
+ROOT = SITE.parent
+PUBLISHED = ROOT / "results" / "published"
+QUERIES = ROOT / "queries"
+DOCS = SITE / "docs"
+
+# Status categories for coverage plots: (key, label, color). Status colors are the fixed
+# status palette (never a series color); neutrals for "not run".
+STATUS = [
+    ("valid", "valid", "#0aac23"),
+    ("unchecked", "unchecked", "#9c9c9c"),
+    ("mismatch", "wrong result", "#dc3c3d"),
+    ("error", "error", "#f18a59"),
+    ("timeout", "timeout", "#fbb315"),
+    ("oom", "out of memory", "#7a1f1f"),
+    ("n/a", "not implemented / not supported", "#dedede"),
+]
+
+
+# --------------------------------------------------------------------------- data
+
+
+@dataclass
+class Run:
+    name: str
+    title: str
+    about: str
+    meta: dict[str, Any]
+    data: dict[str, dict[str, Any]] = field(default_factory=dict)  # dataset -> doc
+
+    @property
+    def datasets(self) -> list[str]:
+        return [d for d in self.meta["datasets"] if d in self.data]
+
+
+def sf_of(dataset: str) -> str:
+    return dataset.rsplit("-sf", 1)[1]
+
+
+def family_of(dataset: str) -> str:
+    return dataset.rsplit("-sf", 1)[0]
+
+
+def status_key(row: dict[str, Any]) -> str:
+    s = row["status"]
+    if s == "ok":
+        v = row["validation"]
+        if v.startswith("mismatch"):
+            return "mismatch"
+        return "unchecked" if v.startswith("unchecked") else "valid"
+    if s in ("not_implemented", "not_supported"):
+        return "n/a"
+    if s.startswith("oom"):
+        return "oom"
+    if s.startswith("timeout"):
+        return "timeout"
+    return "error"
+
+
+def load(cfg: dict[str, Any]) -> list[Run]:
+    runs = []
+    order = [r["name"] for r in cfg.get("runs", [])]
+    info = {r["name"]: r for r in cfg.get("runs", [])}
+    names = sorted(
+        (p.name for p in PUBLISHED.iterdir() if (p / "run.json").exists()),
+        key=lambda n: (order.index(n) if n in order else len(order), n),
+    )
+    for n in names:
+        meta = json.loads((PUBLISHED / n / "run.json").read_text())
+        r = Run(n, info.get(n, {}).get("title", n), info.get(n, {}).get("about", ""), meta)
+        for d in meta["datasets"]:
+            p = PUBLISHED / n / f"{d}.json"
+            if p.exists():
+                r.data[d] = json.loads(p.read_text())
+        runs.append(r)
+    return runs
+
+
+# --------------------------------------------------------------------------- plots
+
+
+class Plots:
+    """Renders templates/plots/<kind>.gp.j2 to SVG with gnuplot (in parallel at the end)."""
+
+    def __init__(self, env: jinja2.Environment, colors: dict[str, str]):
+        self.env = env
+        self.colors = colors
+        self.jobs: list[tuple[str, Path]] = []
+
+    def _add(self, kind: str, out: Path, **ctx: Any) -> str:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        script = self.env.get_template(f"{kind}.gp.j2").render(out=str(out), **ctx)
+        self.jobs.append((script, out))
+        return f"./img/{out.name}"
+
+    def render_all(self) -> None:
+        if not shutil.which("gnuplot"):
+            sys.exit("gnuplot not found (apt install gnuplot-nox)")
+        with tempfile.TemporaryDirectory() as tmp:
+
+            def one(i_job: tuple[int, tuple[str, Path]]) -> None:
+                i, (script, out) = i_job
+                gp = Path(tmp) / f"{i}.gp"
+                gp.write_text(script)
+                r = subprocess.run(["gnuplot", str(gp)], capture_output=True, text=True)
+                if r.returncode != 0 or not out.exists():
+                    keep = out.with_suffix(".gp")
+                    keep.write_text(script)
+                    raise RuntimeError(f"gnuplot failed for {out} (script: {keep}):\n{r.stderr}")
+
+            with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+                list(pool.map(one, enumerate(self.jobs)))
+        print(f"[site] {len(self.jobs)} plots", flush=True)
+
+    # Clustered bars anchored at 1x (log scale): categories on x, one bar per engine.
+    def ratio_bars(
+        self, out: Path, title: str, ylabel: str, cats: list[str],
+        engines: list[str], values: dict[tuple[str, str], float | None],
+    ) -> str:  # fmt: skip
+        ne = max(1, len(engines))
+        w = 0.8 / ne
+        series = []
+        vals = [v for v in values.values() if v]
+        for j, e in enumerate(engines):
+            pts = []
+            for i, c in enumerate(cats):
+                v = values.get((c, e))
+                if v:
+                    x = i + (j - (ne - 1) / 2) * w
+                    pts.append((x, x - w / 2 * 0.9, x + w / 2 * 0.9, 1.0, v))
+            series.append({"name": e, "color": self.colors[e], "points": pts})
+        lo = min(vals + [1.0]) if vals else 0.1
+        hi = max(vals + [1.0]) if vals else 10
+        ymin = 10 ** math.floor(math.log10(lo) - 0.05)
+        ymax = 10 ** math.ceil(math.log10(hi) + 0.05)
+        return self._add(
+            "ratio_bars", out, title=title, ylabel=ylabel, cats=cats, series=series,
+            ymin=ymin, ymax=ymax, width=880,
+            rotate=any(len(c) > 8 for c in cats) or len(cats) > 12,
+        )  # fmt: skip
+
+    # Median latency dots with p10-p90 whiskers, log scale; hollow = wrong result.
+    def latency(
+        self, out: Path, title: str, cats: list[str], engines: list[str],
+        rows: dict[tuple[str, str], dict[str, Any]],
+    ) -> str:  # fmt: skip
+        ne = max(1, len(engines))
+        w = 0.8 / ne
+        series = []
+        vals = []
+        for j, e in enumerate(engines):
+            ok, bad = [], []
+            for i, c in enumerate(cats):
+                r = rows.get((c, e))
+                if r and r["status"] == "ok" and r["median_ms"]:
+                    x = i + (j - (ne - 1) / 2) * w
+                    p = (
+                        x,
+                        r["median_ms"],
+                        r["p10_ms"] or r["median_ms"],
+                        r["p90_ms"] or r["median_ms"],
+                    )
+                    vals += [p[2], p[3]]
+                    (bad if status_key(r) == "mismatch" else ok).append(p)
+            series.append({"name": e, "color": self.colors[e], "ok": ok, "bad": bad})
+        if not vals:
+            return ""
+        ymin = 10 ** math.floor(math.log10(min(vals)) - 0.05)
+        ymax = 10 ** math.ceil(math.log10(max(vals)) + 0.05)
+        return self._add(
+            "latency", out, title=title, cats=cats, series=series, ymin=ymin, ymax=ymax,
+            width=880, rotate=len(cats) > 14,
+        )  # fmt: skip
+
+    def latency_chunks(
+        self, out: Path, title: str, cats: list[str], engines: list[str],
+        rows: dict[tuple[str, str], dict[str, Any]],
+    ) -> list[str]:  # fmt: skip
+        """Split large groups into plots of at most ~64 dots, legible at page width."""
+        per = max(3, 64 // max(1, len(engines)))
+        n = math.ceil(len(cats) / per)
+        size = math.ceil(len(cats) / n) if n else 0
+        parts = [cats[i : i + size] for i in range(0, len(cats), size)] if cats else []
+        out_paths = []
+        for k, part in enumerate(parts):
+            o = out if len(parts) == 1 else out.with_name(f"{out.stem}-{k + 1}{out.suffix}")
+            t = title if len(parts) == 1 else f"{title} ({k + 1}/{len(parts)})"
+            img = self.latency(o, t, part, engines, rows)
+            if img:
+                out_paths.append(img)
+        return out_paths
+
+    # Engines x groups; cell color = log2 speedup on a blue (faster) / red (slower) scale.
+    def heatmap(
+        self, out: Path, title: str, groups: list[str], engines: list[str],
+        cell: dict[tuple[str, str], tuple[float | None, int]], lmargin: int = 17,
+    ) -> str:  # fmt: skip
+        cells = []
+        for i, g in enumerate(groups):
+            for j, e in enumerate(engines):
+                v, n = cell.get((g, e), (None, 0))
+                fill, ink = diverging(v)
+                label = "–" if v is None else (f"{v:.3g}×" if v < 1000 else f"{v:.0f}×")
+                cells.append({"x": j, "y": len(groups) - 1 - i, "fill": fill, "ink": ink,
+                              "label": label})  # fmt: skip
+        longest = max((len(e) for e in engines), default=8)
+        return self._add(
+            "heatmap", out, title=title, groups=groups, engines=engines, cells=cells,
+            lmargin=lmargin,
+            width=max(560, 8 * len(title) + 12 * lmargin,  # room for the centered title
+                      min(880, 70 + 6 * lmargin + 105 * len(engines))),
+            height=60 + 7 * longest + 30 * len(groups),
+        )  # fmt: skip
+
+    # Horizontal stacked bars: query outcomes per engine.
+    def coverage(
+        self, out: Path, title: str, engines: list[str], counts: dict[str, Counter]
+    ) -> str:
+        bars = []
+        for i, e in enumerate(engines):
+            x0 = 0
+            segs = []
+            for k, _, color in STATUS:
+                n = counts[e].get(k, 0)
+                if n:
+                    segs.append({"x0": x0, "x1": x0 + n, "color": color, "n": n})
+                    x0 += n
+            bars.append({"y": len(engines) - 1 - i, "name": e, "segs": segs})
+        total = max((sum(c.values()) for c in counts.values()), default=1)
+        return self._add(
+            "coverage", out, title=title, bars=bars, total=total, status=STATUS,
+            height=190 + 34 * len(engines),
+        )  # fmt: skip
+
+    # Per-query speedups vs the baseline, sorted: one line per engine.
+    def scurve(
+        self, out: Path, title: str, engines: list[str], ratios: dict[str, list[float]]
+    ) -> str:
+        series = []
+        vals = []
+        for e in engines:
+            rs = sorted(ratios.get(e, []))
+            if not rs:
+                continue
+            n = len(rs)
+            pts = [((k + 0.5) / n * 100, r) for k, r in enumerate(rs)]
+            vals += rs
+            series.append({"name": e, "color": self.colors[e], "points": pts, "n": n})
+        if not vals:
+            return ""
+        ymin = 10 ** math.floor(math.log10(min(vals + [1])) - 0.05)
+        ymax = 10 ** math.ceil(math.log10(max(vals + [1])) + 0.05)
+        return self._add("scurve", out, title=title, series=series, ymin=ymin, ymax=ymax)
+
+
+def _hex(c: str) -> tuple[int, int, int]:
+    return int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
+
+
+def _mix(a: str, b: str, t: float) -> str:
+    ra, rb = _hex(a), _hex(b)
+    return "#" + "".join(f"{round(x + (y - x) * t):02x}" for x, y in zip(ra, rb, strict=True))
+
+
+def diverging(v: float | None) -> tuple[str, str]:
+    """(fill, text ink) for a speedup: gray at 1x, blue arm faster, red arm slower (log2, +-64x)."""
+    if v is None:
+        return "#ffffff", "#9c9c9c"
+    t = max(-1.0, min(1.0, math.log2(v) / 6))
+    fill = _mix("#efefef", "#0f4a96" if t > 0 else "#a32223", abs(t))
+    r, g, b = _hex(fill)
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return fill, "#ffffff" if lum < 140 else "#191919"
+
+
+# --------------------------------------------------------------------------- pages
+
+
+def esc(s: Any) -> str:
+    """Safe inside a CommonMark table cell."""
+    s = re.sub(r"\s+", " ", str(s or ""))
+    return s.replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;").replace("*", "\\*")
+
+
+def fmt_ms(v: float | None) -> str:
+    if v is None:
+        return ""
+    if v >= 1000:
+        return f"{v / 1000:.2f} s"
+    return f"{v:.3g} ms" if v < 100 else f"{v:.0f} ms"
+
+
+def fmt_x(v: float | None, n: int | None = None) -> str:
+    if v is None:
+        return "–"
+    s = f"{v:.2f}×" if v < 100 else f"{v:.0f}×"
+    return f"{s} ({n})" if n is not None else s
+
+
+def cell(row: dict[str, Any] | None) -> str:
+    """One latency table cell; symbols are explained on every page."""
+    if row is None:
+        return ""
+    k = status_key(row)
+    if k == "n/a":
+        return "n/i" if row["status"] == "not_implemented" else "n/s"
+    if k in ("error", "timeout", "oom"):
+        return {"error": "error", "timeout": "timeout", "oom": "OOM"}[k]
+    s = fmt_ms(row["median_ms"])
+    if k == "mismatch":
+        return f"~~{s}~~ ✗"
+    return s + (" ?" if k == "unchecked" else "")
+
+
+def group_sort(groups: set[str] | list[str], order: list[str]) -> list[str]:
+    return sorted(groups, key=lambda g: (order.index(g) if g in order else len(order), g))
+
+
+def query_sort(qs: set[str] | list[str]) -> list[str]:
+    return sorted(qs, key=lambda s: (re.sub(r"\d+", "", s), int(re.sub(r"\D", "", s) or 0), s))
+
+
+def readme(group: str) -> str:
+    """queries/<group>/README.md without its H1, headings demoted below the page's H3."""
+    p = QUERIES / group / "README.md"
+    if not p.exists():
+        return ""
+    lines = p.read_text().splitlines()
+    if lines and lines[0].startswith("# "):
+        lines = lines[1:]
+    return "\n".join(("##" + ln) if ln.startswith("#") else ln for ln in lines).strip()
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text.rstrip() + "\n")
+
+
+def main() -> None:
+    cfg = tomllib.loads((SITE / "site.toml").read_text())
+    runs = load(cfg)
+    if not runs:
+        sys.exit(f"no published runs in {PUBLISHED}")
+    baseline = cfg["baseline"]
+    eng_cfg = {e["name"]: e for e in cfg["engines"]}
+    present = {e for r in runs for e in r.meta["engines"]}
+    engines = [e for e in eng_cfg if e in present] + sorted(present - set(eng_cfg))
+    colors = {e: eng_cfg.get(e, {}).get("color", "#666666") for e in engines}
+    bolt_only = set(cfg.get("bolt_page_only", []))
+    main_engines = [e for e in engines if e not in bolt_only]  # everywhere but the Bolt page
+    kinds: dict[str, str] = {}
+    for r in runs:
+        kinds.update(r.meta.get("engine_kinds", {}))
+    group_order = list(cfg.get("groups", {}))
+
+    if DOCS.exists():
+        shutil.rmtree(DOCS)
+    tpl = SITE / "templates"
+    pages = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(tpl / "pages"),
+        undefined=jinja2.StrictUndefined, trim_blocks=True, lstrip_blocks=True,
+        keep_trailing_newline=True,
+    )  # fmt: skip
+    plots_env = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(tpl / "plots"),
+        undefined=jinja2.StrictUndefined, trim_blocks=True, lstrip_blocks=True,
+        keep_trailing_newline=True,
+    )  # fmt: skip
+    for env in (pages, plots_env):
+        env.filters.update(esc=esc, ms=fmt_ms, x=fmt_x, cell=cell, json=json.dumps)
+        env.globals.update(colors=colors, baseline=baseline, kinds=kinds, bolt_only=bolt_only)
+    pages.filters["view_link"] = lambda v: f"[{v[1]}](../{v[0]}/)"
+    plots_env.filters["rgbint"] = lambda h: int(h.lstrip("#"), 16)
+    plots = Plots(plots_env, colors)
+
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    ctx_common = {
+        "engines": engines,
+        "eng_cfg": eng_cfg,
+        "runs": runs,
+        "repo_url": f"{server}/{repo}" if repo else "",
+        "groups_about": cfg.get("groups", {}),
+        "status": STATUS,
+    }
+
+    # ---- overall (per scale factor, per engine subset) -------------------------------
+    sfs: dict[str, dict[str, dict[str, Any]]] = {}  # sf -> group -> {engine: speedup}
+    rows_by_sf: dict[str, list[dict[str, Any]]] = {}
+    own_scale = set(cfg.get("overall_exclude", []))  # dataset families not on the LDBC SF axis
+    for r in runs:
+        for d in r.datasets:
+            if family_of(d) in own_scale:
+                continue
+            sf = sf_of(d)
+            for g, sp in r.data[d]["speedups"].items():
+                sfs.setdefault(sf, {})[g] = sp
+            for row in r.data[d]["rows"]:
+                rows_by_sf.setdefault(sf, []).append({**row, "dataset": d, "run": r.name})
+    sf_list = sorted(sfs, key=float)
+    subsets = [
+        ("all", "All engines", main_engines, 1),
+        ("embedded", "Embedded engines", [e for e in engines if kinds.get(e) == "embedded"], 2),
+        ("bolt", "Bolt servers", [e for e in engines if kinds.get(e) == "server"], 3),
+    ]
+    for slug, title, subset, pos in subsets:
+        show = subset if baseline in subset else [baseline, *subset]
+        others = [e for e in show if e != baseline]  # the baseline is the 1x reference line
+        img = DOCS / "results" / "img"
+        sections = []
+        for sf in sf_list:
+            groups = group_sort(sfs[sf], group_order)
+            perf = [g for g in groups if not g.startswith("spill/")]
+            spill = [g for g in groups if g.startswith("spill/")]
+            cellv = {
+                (g, e): (sfs[sf][g].get(e, {}).get("geomean"), sfs[sf][g].get(e, {}).get("n", 0))
+                for g in groups
+                for e in show
+            }
+            rows = [x for x in rows_by_sf[sf] if x["engine"] in show]
+            counts = {e: Counter(status_key(x) for x in rows if x["engine"] == e) for e in show}
+            # per-query speedups for the S-curve (same rule as the geomeans: comparable pairs)
+            base = {
+                (x["dataset"], x["group"], x["query"]): x
+                for x in rows_by_sf[sf]
+                if x["engine"] == baseline
+            }
+            ratios: dict[str, list[float]] = {}
+            for x in rows:
+                b = base.get((x["dataset"], x["group"], x["query"]))
+                if x["engine"] != baseline and b and comparable(x, b):
+                    ratios.setdefault(x["engine"], []).append(b["median_ms"] / x["median_ms"])
+            sec = {
+                "sf": sf,
+                "groups": perf,
+                "spill_groups": spill,
+                "cell": cellv,
+                "counts": counts,
+                "heatmap": plots.heatmap(
+                    img / f"{slug}-sf{sf}-heatmap.svg",
+                    f"Speedup vs {baseline}, SF {sf} (geometric mean per group)",
+                    perf, show, cellv,
+                ),
+                "bars": plots.ratio_bars(
+                    img / f"{slug}-sf{sf}-bars.svg",
+                    f"Speedup vs {baseline}, SF {sf} (log scale; the line at 1× is {baseline})",
+                    "speedup (×)", perf, others,
+                    {k: v[0] for k, v in cellv.items() if k[0] in perf},
+                ),
+                "coverage": plots.coverage(
+                    img / f"{slug}-sf{sf}-coverage.svg",
+                    f"Query outcomes, SF {sf} (all groups incl. spill)", show, counts,
+                ),
+                "scurve": plots.scurve(
+                    img / f"{slug}-sf{sf}-scurve.svg",
+                    f"Per-query speedup vs {baseline}, SF {sf}, sorted", show, ratios,
+                ),
+            }  # fmt: skip
+            sections.append(sec)
+        write(
+            DOCS / "results" / f"{slug}.md",
+            pages.get_template("overall.md.j2").render(
+                slug=slug, title=title, pos=pos, show=show, sections=sections, **ctx_common
+            ),
+        )
+    write(
+        DOCS / "results" / "_category_.json",
+        json.dumps({"label": "Overall results", "position": 4,
+                    "link": {"type": "doc", "id": "results/all"}}),
+    )  # fmt: skip
+
+    # ---- per-run detail pages ---------------------------------------------------------
+    for r in runs:
+        img = DOCS / "runs" / "img"
+        rengines = [e for e in main_engines if e in r.meta["engines"]]
+        dsecs = []
+        for d in r.datasets:
+            doc = r.data[d]
+            rows = {(x["group"], x["query"], x["engine"]): x for x in doc["rows"]}
+            gsecs = []
+            for g in group_sort({x["group"] for x in doc["rows"]}, group_order):
+                qs = query_sort({x["query"] for x in doc["rows"] if x["group"] == g})
+                cells = {(q, e): rows.get((g, q, e)) for q in qs for e in rengines}
+                slug = f"{r.name}-{d}-{g.replace('/', '-')}"
+                gsecs.append({
+                    "group": g,
+                    "queries": qs,
+                    "rows": cells,
+                    "speedups": doc["speedups"].get(g, {}),
+                    "plots": plots.latency_chunks(
+                        img / f"{slug}.svg", f"{d} — {g}: median latency (p10–p90 whiskers)",
+                        qs, rengines, {k: v for k, v in cells.items() if v},
+                    ),
+                })  # fmt: skip
+            # first execution (cold) vs warm median, geomean per group and engine
+            cw: dict[tuple[str, str], float | None] = {}
+            for gs in gsecs:
+                for e in rengines:
+                    xs = [
+                        x["cold_ms"] / x["median_ms"]
+                        for q in gs["queries"]
+                        if (x := gs["rows"].get((q, e)))
+                        and x["status"] == "ok" and x["cold_ms"] and x["median_ms"]
+                    ]  # fmt: skip
+                    cw[(gs["group"], e)] = (
+                        math.exp(sum(map(math.log, xs)) / len(xs)) if xs else None
+                    )
+            counts = {e: Counter(status_key(x) for x in doc["rows"] if x["engine"] == e)
+                      for e in rengines}  # fmt: skip
+            problems = [
+                x
+                for x in doc["rows"]
+                if x["engine"] in rengines
+                and status_key(x) in ("mismatch", "error", "timeout", "oom")
+            ]
+            dsecs.append({
+                "dataset": d,
+                "groups": gsecs,
+                "coverage": plots.coverage(
+                    img / f"{r.name}-{d}-coverage.svg", f"{d}: query outcomes", rengines, counts
+                ),
+                "coldwarm": plots.ratio_bars(
+                    img / f"{r.name}-{d}-coldwarm.svg",
+                    f"{d}: first execution / warm median (geometric mean per group)",
+                    "cold / warm (×)", [gs["group"] for gs in gsecs], rengines, cw,
+                ),
+                "problems": problems,
+            })  # fmt: skip
+        write(
+            DOCS / "runs" / f"{r.name}.md",
+            pages.get_template("run.md.j2").render(
+                run=r, pos=runs.index(r) + 2, rengines=rengines, datasets=dsecs, **ctx_common
+            ),
+        )
+    write(DOCS / "runs" / "index.md", pages.get_template("runs.md.j2").render(**ctx_common))
+    write(
+        DOCS / "runs" / "_category_.json",
+        json.dumps({"label": "Runs (details)", "position": 5,
+                    "link": {"type": "doc", "id": "runs/index"}}),
+    )  # fmt: skip
+
+    # ---- setup, instance, home -----------------------------------------------------------
+    groups_all = group_sort({x["group"] for r in runs for d in r.data.values() for x in d["rows"]},
+                            group_order)  # fmt: skip
+    write(
+        DOCS / "setup.md",
+        pages.get_template("setup.md.j2").render(
+            groups=groups_all, readme=readme, versions=versions(runs), **ctx_common
+        ),
+    )
+    write(DOCS / "instance.md", pages.get_template("instance.md.j2").render(
+        hosts=hosts(runs), **ctx_common))  # fmt: skip
+    top = sf_list[-1]
+    home_img = DOCS / "img"
+    perf = [g for g in group_sort(sfs[top], group_order) if not g.startswith("spill/")]
+    cellv = {(g, e): (sfs[top][g].get(e, {}).get("geomean"), sfs[top][g].get(e, {}).get("n", 0))
+             for g in perf for e in engines}  # fmt: skip
+    ldbc = [g for g in perf if not g.startswith("custom/")]
+    custom = [g for g in perf if g.startswith("custom/")]
+    expr_set = set(cfg.get("home_expression_groups", []))
+    expr = [g for g in custom if g in expr_set]
+    graph = [g for g in custom if g not in expr_set]
+    write(
+        DOCS / "index.md",
+        pages.get_template("index.md.j2").render(
+            sf=top,
+            n_engines=len([e for e in main_engines if not eng_cfg.get(e, {}).get("mode_of")]),
+            modes={p: [e for e in main_engines if eng_cfg.get(e, {}).get("mode_of") == p]
+                   for p in main_engines
+                   if any(eng_cfg.get(e, {}).get("mode_of") == p for e in main_engines)},
+            expr_groups=expr,
+            graph_groups=graph,
+            heatmap_ldbc=plots.heatmap(
+                home_img / f"home-sf{top}-ldbc-heatmap.svg",
+                f"LDBC-derived groups: speedup vs {baseline}, SF {top}", ldbc, main_engines, cellv,
+            ),
+            heatmap_expr=plots.heatmap(
+                home_img / f"home-sf{top}-expr-heatmap.svg",
+                f"Expression groups: speedup vs {baseline}, SF {top}", expr, main_engines, cellv,
+            ),
+            heatmap_graph=plots.heatmap(
+                home_img / f"home-sf{top}-graph-heatmap.svg",
+                f"Graph-specific groups: speedup vs {baseline}, SF {top}", graph,
+                main_engines, cellv,
+            ),
+            temporal=home_temporal(cfg.get("home_temporal"), runs, main_engines, plots, home_img),
+            **ctx_common,
+        ),
+    )  # fmt: skip
+    plots.render_all()
+    print(f"[site] pages in {DOCS.relative_to(ROOT)}", flush=True)
+
+
+def home_temporal(
+    hc: dict[str, Any] | None, runs: list[Run], engines: list[str], plots: Plots, img: Path
+) -> dict[str, Any] | None:
+    """Heatmap of query families x engines, relative to hc["baseline"] (see site.toml)."""
+    if not hc:
+        return None
+    run = next((r for r in runs if r.name == hc["run"]), None)
+    data = run.data.get(hc["dataset"]) if run else None
+    if not data:
+        return None
+    base_e = hc["baseline"]
+    rows = {(x["engine"], x["query"]): x for x in data["rows"]}
+    shown = [base_e] + [
+        e for e in engines
+        if e != base_e and any(x["engine"] == e and x["status"] == "ok" for x in data["rows"])
+    ]  # fmt: skip
+    queries = sorted({q for _, q in rows})
+    labels, cellv = [], {}
+    for row in hc["rows"]:
+        qs = [q for q in queries if any(fnmatch.fnmatchcase(q, p) for p in row["queries"])]
+        labels.append(row["label"])
+        for e in shown:
+            ratios = [
+                b["median_ms"] / x["median_ms"]
+                for q in qs
+                if (b := rows.get((base_e, q))) and (x := rows.get((e, q))) and comparable(x, b)
+            ]
+            g = math.exp(sum(map(math.log, ratios)) / len(ratios)) if ratios else None
+            cellv[(row["label"], e)] = (g, len(ratios))
+    return {
+        "dataset": hc["dataset"],
+        "baseline": base_e,
+        "run": hc["run"],
+        "heatmap": plots.heatmap(
+            img / f"home-{hc['dataset']}-heatmap.svg",
+            f"Temporal / AML: speedup vs {base_e}, {hc['dataset']}",
+            labels,
+            shown,
+            cellv,
+            lmargin=max(17, 3 + max(map(len, labels))),
+        ),
+    }
+
+
+def comparable(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Same rule as lb4j_bench.report.aggregate.comparable (kept in sync by hand)."""
+    return bool(
+        a["status"] == b["status"] == "ok"
+        and not a["validation"].startswith("mismatch")
+        and not b["validation"].startswith("mismatch")
+        and a["median_ms"]
+        and b["median_ms"]
+    )
+
+
+def versions(runs: list[Run]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for r in runs:
+        for e, v in r.meta.get("engine_versions", {}).items():
+            out.setdefault(e, v)
+    return out
+
+
+def hosts(runs: list[Run]) -> list[dict[str, Any]]:
+    """Distinct (profile, host, limits, suite) combinations across runs and their sources."""
+    seen: dict[str, dict[str, Any]] = {}
+    for r in runs:
+        srcs = r.meta.get("merged_from") or {r.meta["run_id"]: r.meta}
+        for sid, m in srcs.items():
+            key = json.dumps([m.get("profile"), m["env"]["host"], m.get("limits"), m.get("suite")],
+                             sort_keys=True)  # fmt: skip
+            h = seen.setdefault(key, {"profile": m.get("profile"), "env": m["env"],
+                                      "limits": m.get("limits"), "suite": m.get("suite"),
+                                      "runs": [], "configs": {}})  # fmt: skip
+            h["runs"].append(f"{r.name} ← {sid}")
+            for e in m.get("engines", []):
+                if e in r.meta.get("engine_config", {}):
+                    h["configs"].setdefault(e, r.meta["engine_config"][e])
+    return list(seen.values())
+
+
+if __name__ == "__main__":
+    main()

@@ -8,6 +8,7 @@ license = "Apache-2.0 OR WTFPL"
 license-files = ["LICENSE", "LICENSE-APACHE", "LICENSE-WTFPL"]
 dependencies = [
     "pyarrow>=18",
+    "duckdb>=2.0",       # dataset conversion + parameter generation (untimed)
 ]
 
 [project.optional-dependencies]
@@ -15,9 +16,11 @@ dependencies = [
 neo4j = ["lb4j-bolt"]           # neo4j-community (Bolt via native/bolt-arrow)
 ladybug = ["ladybug>=0.24"]
 duckpgq = ["duckdb>=2.0"]        # duckpgq extension is installed at runtime
-lance-csr = ["lance-csr>=0.20"]
+lance-csr = ["lance-csr>=0.20", "pylance==15.*"]   # pylance only to write datasets (matches lance-csr's bundled lance)
 relate = ["relate-db>=1.7"]
-all = ["ladybug4j-benchmark[neo4j,ladybug,duckpgq,lance-csr,relate]"]
+# The ladybug4j package itself is built from source by scripts/build-ladybug4j.sh.
+ladybug4j = ["JPype1==1.7.1"]
+all = ["ladybug4j-benchmark[neo4j,ladybug,duckpgq,lance-csr,relate,ladybug4j]"]
 
 [project.scripts]
 lb4j-bench = "lb4j_bench.harness.cli:main"
@@ -41,9 +44,15 @@ lb4j-bolt = { workspace = true }
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+extend-exclude = ["src/lb4j_bench/datasets/temporal/generate.py"]  # vendored verbatim (README there)
+force-exclude = true                                            # also when pre-commit passes paths
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["SIM105"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/lb4j_bench/datasets/prepare.py" = ["E501"]   # one-line SQL mappings read better unwrapped
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,88 @@
+---
+title: Setup
+sidebar_position: 2
+---
+
+# Setup
+
+The benchmark's rules are in [`AGENTS.md`]({{ repo_url ~ "/blob/main/AGENTS.md" if repo_url else "#" }}) of the repository; this page summarizes what they mean for the numbers on this site.
+
+## What is timed
+
+- **One execution** = submit the query → all rows materialized as a `pyarrow.Table` in the client process. Arrow-native engines return their own Arrow output; Bolt servers are read by the same native Rust client (`lb4j_bolt`, neo4rs + Arrow builders, no per-row Python), over loopback.
+- **Not timed:** database build / ingest, result validation, process start-up.
+- Every engine runs in its own worker process (embedded) or server process, inside its own systemd scope with the [memory limit](../instance/) of the run; one engine at a time on an otherwise idle machine.
+
+## Protocol
+
+1. **Page cache** is dropped before each (dataset, engine) block.
+2. **Warm-up** — identical policy for every engine. A *round* runs every parameter binding of a query once. Warm-up rounds repeat until the coefficient of variation of the last 3 round times is ≤ 5 %, with at least 1 and at most 10 rounds and a 60 s budget. JVM engines simply need more rounds to satisfy the same criterion.
+3. **Measurement** — {{ runs[0].meta.suite.rounds }} measured rounds (within a {{ runs[0].meta.suite.measure_budget_s | int }} s budget). A round's latency is the mean over the query's bindings; reported are the median over rounds and the p10–p90 range. Every per-round time is kept in the published data.
+4. **Cold** = warm-up round 0, i.e. the first execution after the process start and the cache drop.
+5. **Timeout** {{ runs[0].meta.suite.timeout_s | int }} s per execution; a server that hangs or dies is restarted for the next query. Failures (error, timeout, out of memory) are recorded as they are — never retried until they pass.
+
+## Validation
+
+Before a time is accepted, the first-round outputs of every engine are compared with a reference: {{ baseline }} (the official-implementation baseline) for most queries, LSQB's published expected counts for LSQB, or an explicit per-query reference (e.g. for DECIMAL arithmetic Neo4j cannot express). Results are compared as multisets of rows with float tolerance. A **wrong result** is shown struck through and excluded from speedups; when the reference itself did not finish, results are **unchecked** (`?`) — counted, but marked.
+
+## Engines
+
+| engine | access | version | source | about |
+|---|---|---|---|---|
+{% for e in engines %}
+| `{{ e }}` | {{ eng_cfg.get(e, {}).get("access", kinds.get(e, "")) }} | {{ versions.get(e, "") | esc }} | {{ eng_cfg.get(e, {}).get("source", "") }} | {{ eng_cfg.get(e, {}).get("about", "") }} |
+{% endfor %}
+
+**Builds.** Engines run from published releases (wheels, tarballs, release binaries), never built on the benchmark machine with machine-specific flags. Exceptions, both recorded with every run: the harness's own Bolt client is built on the machine with `-C target-cpu=native`; ladybug4j has no releases yet and is built from source at a pinned commit (javac bytecode is CPU-independent; the JDK is a published Temurin release).
+
+**Bolt sessions.** Neo4j's session is Bolt 4.1; Relate's server speaks only Bolt 4.4/5.4 and gets 4.4; ladybug4j's server speaks only Bolt 5 and gets 5.0. For the scalar and list values these queries return, the encodings are identical across these versions.
+
+**Tuning.** Allowed only through the engine's config in the repository and applied equally in spirit (e.g. "the same memory budget"); the settings used are on the [Instance](../instance/) page.
+
+## Datasets
+
+LDBC SNB (also used by LSQB and most custom groups) and LDBC FinBench, at scale factors 0.1 and 1, converted once to a canonical Parquet layout from which every engine's database is built. Query parameters are drawn from the canonical data by documented rules and are identical for all engines.
+
+`temporal` (used only by the `custom/temporal` group) is a synthetic transaction graph from ladybug4j's deterministic generator, vendored in `src/lb4j_bench/datasets/temporal/`: Zipf-distributed out-degrees, timestamps over 2024, amounts as DECIMAL(18,2), and planted AML patterns (relay chains, fan-in and fan-out bursts, structuring, cycles). Its scale factor is millions of transfers: `temporal-sf1` = 100k accounts and 1M transfers, `temporal-sf10` = 1M accounts and 10M transfers. Engines without a DECIMAL type do not load it and are reported as "not implemented" for the group.
+
+## Relation to LDBC
+
+{% with ldbc_link="#relation-to-ldbc" %}{% include "_ldbc_notice.md.j2" %}{% endwith %}
+
+This is not an implementation of an LDBC Benchmark. We started from LDBC specifications and changed them as listed below.
+
+- **Sources.** The workload definitions, schemas and reference query texts come from LDBC/GDC: the [Social Network Benchmark](https://ldbcouncil.org/benchmarks/snb/) (Interactive and BI), the [Financial Benchmark](https://ldbcouncil.org/benchmarks/finbench/) and the [Labelled Subgraph Query Benchmark](https://github.com/ldbc/lsqb). Each LDBC-derived query folder (`queries/lsqb`, `snb-interactive`, `snb-bi`, `finbench`) has a `NOTICE.md` with the exact source and license.
+- **Reads only.** No update streams, no interleaved writes, no ACID or recovery tests. Each query runs alone, after warm-up.
+- **Parameters.** Only a few bindings per query (5 by default), not the official parameter sets or counts. SNB BI uses the first rows of LDBC's official substitution-parameter files. FinBench uses the first rows of the official parameters from its data generator. SNB Interactive uses our own deterministic, documented rules (`queries/snb-interactive/NOTES.md`), because no official parameters exist for these datasets. Every engine gets the same bindings.
+- **Query texts.** Texts are adapted to a common canonical schema, and per-engine variants fix only dialect differences. Every variant is checked against a reference result. FinBench ignores truncation (`truncationLimit` / `truncationOrder`). The BI queries that need Neo4j GDS (bi15, bi19, bi20) have no reference.
+- **Measurement.** No official driver, schedule, scoring or throughput metric. We report per-query latency distributions, including the result transfer into an Arrow table, at scale factors 0.1 and 1 only.
+- **Not audited.** No LDBC-approved auditor reviewed the setup or the results.
+
+The custom and spill groups are our own queries on the LDBC SNB data model and data.
+
+## Workloads
+
+Results are always reported per group.
+
+{% for g in groups %}
+### {{ g }}
+
+{{ groups_about.get(g, "") }}
+
+{% set body = readme(g) %}
+{% if body %}
+{{ body }}
+{% endif %}
+
+{% endfor %}
+
+## Reproduce
+
+```bash
+uv sync --all-extras
+uv run lb4j-bench setup -e <engines> -d snb-sf1 --profile <profile>
+uv run lb4j-bench run -e <engines> -d snb-sf1 -g custom --profile <profile>
+uv run lb4j-bench report <run-id>
+uv run lb4j-bench publish <run-id> --as <name>   # -> results/published/<name>
+uv run site/build.py && (cd site && npm ci && npm run build)
+```

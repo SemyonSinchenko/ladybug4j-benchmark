@@ -1,0 +1,5 @@
+dataset = "lsqb"
+title = "2-hop friends' interests"
+
+[validate]
+expected = "lsqb"

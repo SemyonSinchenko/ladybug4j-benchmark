@@ -1,0 +1,20 @@
+dataset = "snb"
+title = "IC 1: Transitive friends with certain name"
+
+[params]
+# Not official LDBC parameters; selection rule: see NOTES.md
+sql = """
+WITH k AS (SELECT src AS a, dst AS b FROM {KNOWS:Person:Person}
+         UNION ALL SELECT dst, src FROM {KNOWS:Person:Person}),
+  top AS (SELECT a AS personId, row_number() OVER (ORDER BY count(*) DESC, a) AS rk
+          FROM k GROUP BY a),
+  h1 AS (SELECT DISTINCT t.rk, t.personId, k.b AS f FROM top t JOIN k ON k.a = t.personId WHERE t.rk <= 5),
+  h2 AS (SELECT DISTINCT h1.rk, h1.personId, k.b AS f FROM h1 JOIN k ON k.a = h1.f),
+  h3 AS (SELECT DISTINCT h2.rk, h2.personId, k.b AS f FROM h2 JOIN k ON k.a = h2.f),
+  fof AS (SELECT * FROM h2 UNION SELECT * FROM h3),
+  names AS (SELECT fof.rk, fof.personId, p.firstName, count(*) AS n
+            FROM fof JOIN {Person} p ON p.id = fof.f WHERE fof.f <> fof.personId GROUP BY ALL),
+  best AS (SELECT *, row_number() OVER (PARTITION BY rk ORDER BY n DESC, firstName) AS r FROM names)
+SELECT personId, firstName FROM best WHERE r = rk ORDER BY rk
+"""
+count = 5

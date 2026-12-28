@@ -1,0 +1,2 @@
+dataset = "snb"
+title = "XOR chain and CASE classification over Person -LIKES-> Message -HAS_CREATOR-> Person"

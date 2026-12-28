@@ -1,0 +1,10 @@
+dataset = "snb"
+title = "2-hop fan-out from one Person through its Forums to all co-members"
+
+[params]
+# the 5 Persons that are members of the most Forums (ties by id)
+sql = """
+SELECT dst AS personId FROM {HAS_MEMBER:Forum:Person}
+GROUP BY dst ORDER BY count(*) DESC, dst LIMIT 5
+"""
+count = 5

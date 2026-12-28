@@ -1,0 +1,12 @@
+dataset = "temporal"
+title = "Fan-in burst: accounts receiving from >= 19 other senders within 1 h after a transfer"
+# Ladybug4j temporal workload: b02_fan_in_window.cypher (commit ca320f4). See README.md.
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+lance-csr = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"

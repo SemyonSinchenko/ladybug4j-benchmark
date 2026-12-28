@@ -1,0 +1,2 @@
+dataset = "finbench"
+title = "Double arithmetic on 2-hop TRANSFER chains: amount ratio band filter, ratio, fee and max-drop aggregates"

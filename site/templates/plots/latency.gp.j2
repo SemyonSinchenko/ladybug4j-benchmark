@@ -1,0 +1,47 @@
+{# Dot = median of measured rounds, whiskers = p10-p90; hollow dot = wrong result. #}
+{% include "_style.gp.j2" %}
+set title "{{ title }}"
+set ylabel "latency (ms, log scale)"
+set logscale y
+set yrange [{{ ymin }}:{{ ymax }}]
+set format y "%g"
+set xrange [-0.6:{{ cats | length - 0.4 }}]
+set xtics ({% for c in cats %}"{{ c }}" {{ loop.index0 }}{{ ", " if not loop.last }}{% endfor %}) scale 0{% if rotate %} rotate by -35 left{% endif %}
+
+set key outside bottom center horizontal maxcols 4 width 2
+{% for i in range(cats | length - 1) %}
+set arrow from first {{ i + 0.5 }}, graph 0 to first {{ i + 0.5 }}, graph 1 nohead lc rgb "#ebebeb" lw 1 back
+{% endfor %}
+{% set ns = namespace(bad=false) %}
+{% for s in series %}
+{% if s.ok %}
+$ok{{ loop.index }} << EOD
+{% for p in s.ok %}
+{{ p | join(" ") }}
+{% endfor %}
+EOD
+{% endif %}
+{% if s.bad %}
+{% set ns.bad = true %}
+$bad{{ loop.index }} << EOD
+{% for p in s.bad %}
+{{ p | join(" ") }}
+{% endfor %}
+EOD
+{% endif %}
+{% endfor %}
+plot \
+{% for s in series %}
+{% if s.ok %}
+  $ok{{ loop.index }} using 1:2:3:4 with yerrorbars pt 7 ps 0.9 lw 1.5 lc rgb "{{ s.color }}" title "{{ s.name }}", \
+{% else %}
+  keyentry with points pt 7 ps 0.9 lc rgb "{{ s.color }}" title "{{ s.name }}", \
+{% endif %}
+{% if s.bad %}
+  $bad{{ loop.index }} using 1:2:3:4 with yerrorbars pt 6 ps 0.9 lw 1.5 lc rgb "{{ s.color }}" notitle, \
+{% endif %}
+{% endfor %}
+{% if ns.bad %}
+  keyentry with points pt 6 ps 0.9 lc rgb "#666666" title "wrong result (hollow)", \
+{% endif %}
+  NaN notitle

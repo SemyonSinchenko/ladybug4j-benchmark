@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 16: Fake news detection"
+
+[params]
+sql = "SELECT * FROM {params:bi-16a} LIMIT 5"
+count = 5

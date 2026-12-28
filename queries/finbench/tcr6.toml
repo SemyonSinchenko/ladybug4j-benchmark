@@ -1,0 +1,7 @@
+dataset = "finbench"
+title = "Complex read 6: withdrawal after many-to-one transfer"
+
+[params]
+# official FinBench SF0.1 parameters, first rows in file order; epoch millis -> naive UTC timestamp
+sql = "SELECT column0::BIGINT AS id, column1::DOUBLE AS threshold1, column2::DOUBLE AS threshold2, make_timestamp(column3::BIGINT * 1000) AS startTime, make_timestamp(column4::BIGINT * 1000) AS endTime FROM {params:complex_6}"
+count = 5

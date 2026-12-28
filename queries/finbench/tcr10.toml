@@ -1,0 +1,7 @@
+dataset = "finbench"
+title = "Complex read 10: similarity of investor relationship"
+
+[params]
+# official FinBench SF0.1 parameters, first rows in file order; epoch millis -> naive UTC timestamp
+sql = "SELECT column0::BIGINT AS pid1, column1::BIGINT AS pid2, make_timestamp(column2::BIGINT * 1000) AS startTime, make_timestamp(column3::BIGINT * 1000) AS endTime FROM {params:complex_10}"
+count = 5

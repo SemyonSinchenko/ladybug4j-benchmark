@@ -1,0 +1,5 @@
+dataset = "lsqb"
+title = "Negative: friends-of-friends not friends"
+
+[validate]
+expected = "lsqb"

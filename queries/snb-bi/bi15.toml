@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 15: Weighted interaction paths"
+
+[params]
+sql = "SELECT * FROM {params:bi-15a} LIMIT 5"
+count = 5

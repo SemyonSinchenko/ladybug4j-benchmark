@@ -1,0 +1,11 @@
+dataset = "snb"
+title = "3-hop KNOWS fan-out from one high-degree Person (paths, no edge reused)"
+
+[params]
+# the 5 Persons with the highest KNOWS degree (ties by id)
+sql = """
+SELECT p AS personId FROM (
+  SELECT src AS p FROM {KNOWS:Person:Person} UNION ALL SELECT dst FROM {KNOWS:Person:Person}
+) GROUP BY p ORDER BY count(*) DESC, p LIMIT 5
+"""
+count = 5

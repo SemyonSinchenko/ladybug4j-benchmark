@@ -1,0 +1,37 @@
+# Several parallel dev sessions on one small box (correctness work only, timings meaningless).
+limits = "none"
+
+[neo4j-community.neo4j_conf]
+"server.memory.heap.initial_size" = "512m"
+"server.memory.heap.max_size" = "1g"
+"server.memory.pagecache.size" = "512m"
+
+[ladybug.database]
+buffer_pool_size = 1073741824
+max_num_threads = 2
+
+[duckpgq.settings]
+memory_limit = "1GiB"
+threads = 2
+
+[lance-csr.engine]
+target_partitions = 2
+
+[ladybug4j.jvm]
+max_memory = "2GiB"            # heap = 1/4, rest = data budget
+
+[ladybug4j.database]
+threads = 2
+
+[ladybug4j-eager.jvm]
+max_memory = "2GiB"            # heap = 1/4, rest = data budget
+
+[ladybug4j-eager.database]
+threads = 2
+
+[ladybug4j-bolt]
+jvm_options = ["-Xms512m", "-Xmx512m"]
+
+[ladybug4j-bolt.database_options]
+threads = 2
+memory_budget_bytes = 1503238553     # ~1.4 GiB, as the embedded data budget

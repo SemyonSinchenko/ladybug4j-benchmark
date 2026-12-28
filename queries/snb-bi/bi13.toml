@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 13: Zombies in a country"
+
+[params]
+sql = "SELECT * FROM {params:bi-13} LIMIT 5"
+count = 5

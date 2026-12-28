@@ -1,0 +1,9 @@
+dataset = "snb"
+title = "BI 17: Information propagation analysis"
+
+[params]
+sql = "SELECT * FROM {params:bi-17} LIMIT 5"
+count = 5
+
+[not_implemented]
+lance-csr = "mixed-label variable cannot be re-bound across MATCH clauses (see NOTES.md)"

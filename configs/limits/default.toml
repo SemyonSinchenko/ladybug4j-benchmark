@@ -1,0 +1,3 @@
+# Applied to the engine process (embedded worker or server JVM) via systemd-run --scope.
+memory_max = "56G"
+memory_swap_max = "0"

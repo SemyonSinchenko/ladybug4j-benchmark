@@ -1,0 +1,153 @@
+# Site configuration: what build.py cannot derive from results/published.
+# Engine order = column / legend order everywhere. Colors are the 8 validated categorical
+# slots; a color follows its engine on every page, never its rank. The Bolt variants only
+# appear on the Bolt page (bolt_page_only), so they wear their engine's color there
+# (relate-bolt = relate, ladybug4j-bolt = ladybug4j) and the slot that frees goes to
+# ladybug4j-eager. Adjacent-pair checks pass for every page's set: the 7 non-Bolt engines in
+# this order, and neo4j-community / relate-bolt / ladybug4j-bolt.
+
+baseline = "neo4j-community"
+
+# Dataset families kept off the overall (per-SF, vs-baseline) pages: their scale factor is not
+# LDBC's, and the baseline does not run them. They appear on their own run page.
+overall_exclude = ["temporal"]
+
+# Home page, TL;DR / Custom: groups shown as "Expressions" (row-level computation that is not
+# graph-specific); every other custom group except temporal is shown as "Graph-specific".
+home_expression_groups = ["custom/strings", "custom/math", "custom/boolean"]
+
+# Bolt-server variants of embedded engines: shown only on the "Bolt servers" overall page,
+# not on the home page, the "all engines" page or the run pages.
+bolt_page_only = ["relate-bolt", "ladybug4j-bolt"]
+
+[[engines]]
+name = "neo4j-community"
+color = "#257de0"
+access = "Bolt 4.1 server"
+source = "Published Neo4j Community tarball"
+about = "Baseline. JVM, server; the official-implementation reference for result validation."
+
+[[engines]]
+name = "ladybug"
+color = "#f47230"
+access = "Embedded (Python, Arrow)"
+source = "Published `ladybug` wheel (PyPI)"
+about = "Columnar embedded graph database, Cypher."
+
+[[engines]]
+name = "duckpgq"
+color = "#00b894"
+access = "Embedded (Python, Arrow)"
+source = "Published DuckDB wheel + DuckPGQ community extension"
+about = "DuckDB with SQL/PGQ property-graph queries."
+
+[[engines]]
+name = "lance-csr"
+color = "#f2a600"
+access = "Embedded (Python, Arrow)"
+source = "Published `lance-csr` wheel (PyPI)"
+about = "Arrow-native Cypher over Lance datasets with a CSR adjacency index."
+
+[[engines]]
+name = "relate"
+color = "#ee7fac"
+access = "Embedded (Python, Arrow IPC)"
+source = "Published `relate-db` wheel (PyPI) + release binary for import"
+about = "In-memory Rust graph engine, Cypher. Not part of the spill groups."
+
+[[engines]]
+name = "relate-bolt"
+color = "#ee7fac"
+access = "Bolt 4.4 server"
+source = "Published `relate` release binary (`relate serve --bolt`)"
+about = "The same Relate release and database as `relate`, behind its Bolt server."
+
+[[engines]]
+name = "ladybug4j"
+color = "#6a4ce2"
+access = "Embedded (JVM via JPype, Arrow)"
+source = "Built from source at a pinned commit (no releases yet)"
+about = "Columnar Java engine reading Ladybug storage; expression stages interpreted (`codegen = interpreted`, the engine default)."
+
+[[engines]]
+name = "ladybug4j-eager"
+color = "#ec4647"
+mode_of = "ladybug4j"   # an execution mode of ladybug4j, not counted as an engine
+access = "Embedded (JVM via JPype, Arrow)"
+source = "Built from source at a pinned commit (no releases yet)"
+about = "The same ladybug4j build and database as `ladybug4j`, compiling expression stages when a query is prepared (`codegen = eager`)."
+
+[[engines]]
+name = "ladybug4j-bolt"
+color = "#6a4ce2"
+access = "Bolt 5.0 server"
+source = "Built from source at a pinned commit (no releases yet)"
+about = "The same ladybug4j build and database as `ladybug4j`, behind its Bolt server, with eager code generation (`codegen = EAGER`)."
+
+# Second heatmap on the home page: the temporal group, where the LDBC baseline (Neo4j) does
+# not run. Columns: every engine with results on `dataset`, `baseline` first (1x); rows: query
+# families of custom/temporal; cell = geometric mean of baseline / engine over the row's
+# comparable queries.
+[home_temporal]
+run = "temporal"
+dataset = "temporal-sf10"
+baseline = "ladybug"
+rows = [
+  { label = "time windows (a01-a03)", queries = ["a01", "a02", "a03"] },
+  { label = "structuring, velocity (a04-a05)", queries = ["a04", "a05"] },
+  { label = "risk scores (a06, a08, a10)", queries = ["a06", "a08", "a10"] },
+  { label = "DECIMAL math (a07, a09, a15)", queries = ["a07", "a09", "a15"] },
+  { label = "sparse bands (a11-a14)", queries = ["a11", "a12", "a13", "a14"] },
+  { label = "relay, fan-in (b01-b02)", queries = ["b01", "b02"] },
+  { label = "paths, 2 hops (c01-c03)", queries = ["c01", "c02", "c03"] },
+  { label = "paths, 2..3 hops (c04-c06)", queries = ["c04", "c05", "c06"] },
+  { label = "paths, 2..4 hops (c07-c09)", queries = ["c07", "c08", "c09"] },
+  { label = "controls (all *_ctl)", queries = ["*_ctl"] },
+]
+
+# Published runs (results/published/<name>) in page order.
+[[runs]]
+name = "lsqb"
+title = "LDBC LSQB"
+about = "The nine LSQB subgraph-counting queries; validated against LSQB's expected counts."
+
+[[runs]]
+name = "snb-finbench-custom"
+title = "SNB Interactive, FinBench, custom groups"
+about = "LDBC SNB Interactive (IC + IS), LDBC FinBench reads, and the custom groups."
+
+[[runs]]
+name = "snb-bi"
+title = "LDBC SNB BI"
+about = "The LDBC SNB Business Intelligence read queries."
+
+[[runs]]
+name = "temporal"
+title = "Temporal / AML (generated transaction graph)"
+about = "custom/temporal on temporal-sf1 (1M transfers) and temporal-sf10 (10M): time windows, exact DECIMAL amounts, time-respecting paths, each with a control twin. Engines without DECIMAL: not implemented."
+
+[[runs]]
+name = "spill"
+title = "Spilling (out-of-core)"
+about = "Memory limit intentionally below the working set; only engines with out-of-core execution."
+
+# Group order and descriptions (custom groups also embed queries/<group>/README.md).
+[groups]
+"lsqb" = "LDBC Labelled Subgraph Query Benchmark: subgraph-pattern counting."
+"snb-interactive" = "LDBC SNB Interactive: complex (IC) and short (IS) reads, mostly point-anchored."
+"snb-bi" = "LDBC SNB Business Intelligence: large analytical reads."
+"finbench" = "LDBC FinBench: transaction-graph reads (TCR / TSR)."
+"custom/fanout" = "Fan-out traversals."
+"custom/histogram" = "Non-factorizable predicates across a pattern."
+"custom/extend" = "Traversals starting from a single node."
+"custom/strings" = "Regex, starts/ends-with, case functions."
+"custom/math" = "Arithmetic on double and decimal."
+"custom/boolean" = "Complex nested / chained boolean predicates."
+"custom/sparse" = "Very selective filters on vertices and edges inside traversals."
+"custom/triangles" = "Pure triangle counting."
+"custom/degrees" = "Degree-like queries, 2-hop neighbourhood counting."
+"custom/temporal" = "Temporal / AML workload on a generated transaction graph: time windows, exact DECIMAL amounts, time-respecting paths; each query has a control twin without its time predicate."
+"spill/join" = "Out-of-core join."
+"spill/planner" = "Planner must not pre-allocate on an O(|E|) estimate when the result is O(|V|)."
+"spill/agg" = "Out-of-core aggregation."
+"spill/sort" = "Out-of-core sort."

@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 11: Friend triangles"
+
+[params]
+sql = "SELECT * FROM {params:bi-11} LIMIT 5"
+count = 5

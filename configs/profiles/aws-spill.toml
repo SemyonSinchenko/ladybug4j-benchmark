@@ -1,0 +1,46 @@
+# Spill groups (queries/spill/*) on m7a.4xlarge. Same 16 threads as the main profile,
+# but every engine process runs under limits "spill" (2 GiB cap, no swap), and each
+# engine's own memory budget is set to ~1 GiB so that engines that can spill know
+# they must. lance-csr exposes no memory-pool setting (runs with its defaults);
+# relate is in-memory only and is not part of the spill groups (n/s).
+limits = "spill"
+
+[neo4j-community.neo4j_conf]
+"server.memory.heap.initial_size" = "1g"
+"server.memory.heap.max_size" = "1g"
+"server.memory.pagecache.size" = "512m"
+
+[ladybug.database]
+buffer_pool_size = 1073741824             # 1 GiB
+max_num_threads = 16
+
+[duckpgq.settings]
+memory_limit = "1GiB"
+threads = 16
+
+[lance-csr.engine]
+target_partitions = 16
+
+# Ladybug4j spills to disk (spill_dir / spill_directory). ~1 GiB data budget like the others:
+# embedded max_memory 1.5 GiB = 384 MiB heap + 128 MiB overhead + ~1 GiB data.
+[ladybug4j.jvm]
+max_memory = "1536MiB"
+
+[ladybug4j.database]
+threads = 16
+spill = true
+
+[ladybug4j-eager.jvm]
+max_memory = "1536MiB"
+
+[ladybug4j-eager.database]
+threads = 16
+spill = true
+
+[ladybug4j-bolt]
+jvm_options = ["-Xms384m", "-Xmx384m"]
+
+[ladybug4j-bolt.database_options]
+threads = 16
+memory_budget_bytes = 1073741824     # 1 GiB
+spill_directory = "{data}/engines/ladybug4j/spill-bolt"

@@ -1,0 +1,17 @@
+dataset = "snb"
+title = "IS 6: Forum of a message"
+
+[params]
+# Not official LDBC parameters; selection rule: see NOTES.md
+sql = """
+WITH msg AS (SELECT id, 'Post' AS kind FROM {Post} UNION ALL SELECT id, 'Comment' FROM {Comment}),
+  rep AS (SELECT dst AS id, count(*) AS n FROM {REPLY_OF:Comment:Post} GROUP BY dst
+          UNION ALL SELECT dst, count(*) FROM {REPLY_OF:Comment:Comment} GROUP BY dst),
+  ranked AS (SELECT msg.id, msg.kind,
+                    row_number() OVER (PARTITION BY msg.kind ORDER BY rep.n DESC, msg.id) AS rk
+             FROM msg JOIN rep USING (id))
+SELECT id AS messageId FROM ranked
+WHERE (kind = 'Post' AND rk <= 3) OR (kind = 'Comment' AND rk <= 2)
+ORDER BY kind DESC, rk
+"""
+count = 5

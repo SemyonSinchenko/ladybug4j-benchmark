@@ -1,0 +1,5 @@
+# Spill groups: the engine process (embedded worker or server JVM) is capped well
+# below the working set of queries/spill/* at SNB SF1, with swap disabled, so an
+# engine must execute out-of-core or fail (recorded as oom / error, never retried).
+memory_max = "2G"
+memory_swap_max = "0"

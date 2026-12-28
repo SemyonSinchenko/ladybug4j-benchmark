@@ -13,11 +13,11 @@ stricter harness and broader workloads.
 | Engine            | Role     |
 |-------------------|----------|
 | Neo4j Community   | baseline |
-| Relate            | candidate (embedded, in-memory; not in spill groups) |
+| Relate            | candidate (in-memory; not in spill groups): `relate` embedded (Arrow IPC) and `relate-bolt` (`relate serve --bolt`) |
 | Ladybug           | candidate |
 | DuckPGQ           | candidate |
 | lance-csr         | candidate |
-| ladybug4j         | later (operator's columnar Java engine; Arrow + Bolt APIs) |
+| ladybug4j         | candidate (operator's columnar Java engine): `ladybug4j` embedded (JPype, Arrow; interpreted expressions), `ladybug4j-eager` (same, eager code generation) and `ladybug4j-bolt` (Bolt server, eager code generation) |
 
 Project name `ladybug4j-benchmark`, package `lb4j_bench`, CLI `lb4j-bench`.
 
@@ -40,6 +40,11 @@ Results are always reported **per group**, never only as a single total.
      and edges inside traversals
    - `triangles` — pure triangle counting
    - `degrees` — degree-like queries, 2-hop neighborhood counting
+   - `temporal` — data-heavy temporal / AML workload (time windows, risk
+     scores, exact DECIMAL amounts, time-respecting paths of 2..4 hops), each
+     query paired with a control without its time predicate; runs on its own
+     generated dataset `temporal-sf{1,10}` (1M / 10M transfers, generator
+     vendored from ladybug4j); engines without DECIMAL are "not implemented"
 5. **Spilling** (only engines that support out-of-core execution; others are
    reported as "not supported", e.g. Relate), run under
    systemd scopes with memory limits intentionally *below* the working set:
@@ -72,6 +77,20 @@ Results are always reported **per group**, never only as a single total.
   JVM flags, hardware, OS, dataset + scale factor, git commit of this repo.
 - Engine-specific tuning is allowed only if documented in the engine's config
   in this repo and applied equally in spirit (e.g. "set memory to X GB").
+- **No machine-tuned engine builds.** Engines run from published releases
+  (wheels, tarballs, release binaries), or from the most conservative build if
+  one must be built (e.g. x86-64-v3/AVX2 baseline, never `-march=native`) —
+  and never built on the benchmark machine. The only exception is the
+  harness's own client bridge `native/bolt-arrow`, which may be built on the
+  benchmark machine with `-C target-cpu=native`. Record the build flags.
+  Second exception (operator's decision): ladybug4j has no releases yet and is
+  built from source at a pinned commit on the benchmark machine
+  (`scripts/build-ladybug4j.sh`); javac output is CPU-independent bytecode, and
+  the JDK is a published Temurin release. Record the commit (BUILD_INFO).
+- **Bolt servers are also compared among themselves** (`report --engines
+  neo4j-community,ladybug4j-bolt,relate-bolt --suffix bolt`), all through the
+  same native client; Neo4j's session stays on 4.1, Relate gets 4.4 (it has no
+  4.1), Ladybug4j 5.0 (Bolt 5 only).
 
 ## Profiler-friendliness
 
@@ -96,7 +115,9 @@ Full map: `.agents/memory/architecture-map.md` (keep it current).
 | `src/lb4j_bench/harness/` | Timing, isolation, servers, validation   | yes    |
 | `native/bolt-arrow/` | `lb4j_bolt`: pyo3 + neo4rs Bolt → Arrow client | yes    |
 | `queries/`, `configs/` | Query texts and engine/suite/limit configs  | yes    |
-| `docs/`            | **Reserved for humans** (future website)        | yes    |
+| `docs/`            | **Reserved for humans**                         | yes    |
+| `site/`            | Results website (Docusaurus): templates, `build.py`, `site.toml`; `site/docs` is generated | yes |
+| `results/published/` | Compact run JSON the site is built from (`lb4j-bench publish`) | yes |
 | `.agents/memory/`  | Shared, small, durable agent notes              | yes    |
 | `.local/agents/`   | Local agent scratch notes                       | no     |
 | `.agent-shell/`    | Local harness transcripts                       | no     |
@@ -118,6 +139,11 @@ uv run ruff check . && uv run ruff format .
 cargo clippy --manifest-path native/bolt-arrow/Cargo.toml --release
 ```
 After changing Rust code, rebuild with `uv sync --reinstall-package lb4j-bolt`.
+
+Results site: `uv run lb4j-bench publish <run> --as <name>` writes `results/published/<name>/`;
+`uv run site/build.py && (cd site && npm ci && npm run build)` builds it (gnuplot needed);
+CI deploys it to GitHub Pages (`.github/workflows/site.yml`). Numbers come only from
+`lb4j_bench.report` (publish); `site/build.py` formats and plots. See `site/README.md`.
 
 ## Agent working rules
 

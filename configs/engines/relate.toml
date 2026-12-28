@@ -1,0 +1,3 @@
+# Relate, embedded in-memory. Published wheel `relate-db`; DB built with the
+# published release binary `relate import` (same version).
+version = "1.7.0"

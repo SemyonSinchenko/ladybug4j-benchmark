@@ -1,0 +1,53 @@
+---
+title: {{ title }}
+sidebar_position: {{ pos }}
+---
+
+# Overall results: {{ title | lower }}
+
+{% with ldbc_link="../../setup/#relation-to-ldbc" %}{% include "_ldbc_short.md.j2" %}{% endwith %}
+
+Engines: {% for e in show %}`{{ e }}`{{ ", " if not loop.last }}{% endfor %}. Other views: {{ [("all", "all engines"), ("embedded", "embedded engines"), ("bolt", "Bolt servers")] | rejectattr(0, "equalto", slug) | map("view_link") | join(", ") }}.
+
+Each number is a **geometric mean over the queries of one group** of `median latency({{ baseline }}) / median latency(engine)`: above 1× the engine is faster than {{ baseline }}. A query counts only if both engines finished it and neither returned a wrong result, so `(n)` differs between engines — read the speedups together with the outcome plot below each scale factor. Latency includes the full result as an Arrow table in the client (Bolt servers: over loopback through the same native client).
+
+{% for sec in sections %}
+## Scale factor {{ sec.sf }}
+
+![Speedup heatmap, SF {{ sec.sf }}]({{ sec.heatmap }})
+
+![Speedup bars, SF {{ sec.sf }}]({{ sec.bars }})
+
+| group |{% for e in show %} {{ e }} |{% endfor %}
+
+|---|{% for e in show %}---:|{% endfor %}
+
+{% for g in sec.groups + sec.spill_groups %}
+| {{ g }} |{% for e in show %} {{ sec.cell[(g, e)][0] | x(sec.cell[(g, e)][1]) if sec.cell[(g, e)][1] else "–" }} |{% endfor %}
+
+{% endfor %}
+
+{% if sec.spill_groups %}
+Spill groups run under a memory limit below the working set ([Instance](../../instance/)); a speedup there only compares engines that finished.
+{% endif %}
+
+### Per-query speedups
+
+![Per-query speedups, SF {{ sec.sf }}]({{ sec.scurve }})
+
+Every comparable query of every group at this scale factor, sorted per engine: the median of a line is its typical speedup; the tails show how bad the worst and how good the best queries are.
+
+### Query outcomes
+
+![Query outcomes, SF {{ sec.sf }}]({{ sec.coverage }})
+
+| outcome |{% for e in show %} {{ e }} |{% endfor %}
+
+|---|{% for e in show %}---:|{% endfor %}
+
+{% for k, label, _ in status %}
+| {{ label }} |{% for e in show %} {{ sec.counts[e].get(k, 0) }} |{% endfor %}
+
+{% endfor %}
+
+{% endfor %}

@@ -1,1 +1,1 @@
-"""ladybug4j-benchmark: fair benchmark harness for graph engines."""
+"""Ladybug4j Benchmark: fair benchmark harness for graph engines."""

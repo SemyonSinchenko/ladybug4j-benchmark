@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "Boolean predicates mixing edge properties (KNOWS.creationDate, WORK_AT.workFrom) and node properties"
+
+[params]
+sql = "SELECT TIMESTAMP '2011-01-01 00:00:00' AS since"
+count = 1

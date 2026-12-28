@@ -12,10 +12,11 @@ crate-type = ["cdylib"]
 
 [dependencies]
 neo4rs = "0.8.1"
-pyo3 = { version = "0.30", features = ["extension-module", "abi3-py312"] }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py312", "chrono"] }
 pyo3-arrow = "0.21"
 arrow-array = "60.3"
 arrow-schema = "60.3"
+arrow-buffer = "60.3"
 tokio = { version = "1", features = ["rt"] }
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 
@@ -23,3 +24,8 @@ chrono = { version = "0.4", default-features = false, features = ["std"] }
 lto = "thin"
 codegen-units = 1
 debug = "line-tables-only"   # keep symbols usable for perf / flamegraphs
+
+# neo4rs 0.8.1 decodes Bolt TINY_INT -16..-1 as 240..255 (u8 → i64 without sign
+# extension). Vendored copy with a one-line fix in src/types/integer.rs.
+[patch.crates-io]
+neo4rs = { path = "vendor/neo4rs" }

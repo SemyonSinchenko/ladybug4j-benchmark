@@ -3,7 +3,8 @@
 //! Result columns are built in Rust, one typed Arrow builder per column. The
 //! column type is fixed by the first non-null value; leading nulls are
 //! back-filled once the type is known. Mixed types in one column are an error
-//! (benchmark queries must return well-typed columns).
+//! (benchmark queries must return well-typed columns). Lists (of any supported
+//! type, nested) become Arrow `list<...>` columns.
 
 use std::sync::Arc;
 
@@ -11,9 +12,11 @@ use arrow_array::builder::{
     BooleanBuilder, Date32Builder, Float64Builder, Int64Builder, StringBuilder,
     TimestampNanosecondBuilder,
 };
-use arrow_array::{ArrayRef, NullArray};
+use arrow_array::{Array, ArrayRef, ListArray, NullArray};
+use arrow_buffer::{NullBuffer, OffsetBuffer, ScalarBuffer};
+use arrow_schema::Field;
 use chrono::{DateTime, FixedOffset, NaiveDate, NaiveDateTime};
-use neo4rs::{BoltList, BoltMap, BoltType};
+use neo4rs::{BoltDate, BoltDateTime, BoltList, BoltLocalDateTime, BoltMap, BoltType};
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple};
@@ -30,6 +33,11 @@ pub enum Column {
     LocalTs(TimestampNanosecondBuilder),
     /// DateTime (with offset) -> timestamp[ns, UTC].
     Ts(TimestampNanosecondBuilder),
+    List {
+        offsets: Vec<i32>,
+        valid: Vec<bool>,
+        child: Box<Column>,
+    },
 }
 
 const UNIX_EPOCH_DATE: NaiveDate = NaiveDate::from_ymd_opt(1970, 1, 1).unwrap();
@@ -76,10 +84,15 @@ impl Column {
             BoltType::DateTime(_) => {
                 Column::Ts(TimestampNanosecondBuilder::new().with_timezone("UTC"))
             }
+            BoltType::List(_) => Column::List {
+                offsets: vec![0],
+                valid: Vec::new(),
+                child: Box::new(Column::Unknown(0)),
+            },
             other => {
                 return Err(format!(
                     "column `{col}`: Bolt type {} is not supported; return scalar \
-                     properties (e.g. n.id) instead of graph entities/collections",
+                     properties (e.g. n.id) instead of graph entities or maps",
                     type_name(other)
                 ))
             }
@@ -101,6 +114,11 @@ impl Column {
             }
             Column::Date(b) => b.append_nulls(n),
             Column::LocalTs(b) | Column::Ts(b) => b.append_nulls(n),
+            Column::List { offsets, valid, .. } => {
+                let last = *offsets.last().unwrap();
+                offsets.extend(std::iter::repeat_n(last, n));
+                valid.extend(std::iter::repeat_n(false, n));
+            }
         }
     }
 
@@ -138,6 +156,21 @@ impl Column {
                     .map_err(|e| format!("column `{col}`: {e}"))?;
                 b.append_value(t.timestamp_nanos_opt().ok_or_else(|| ts_err(col))?)
             }
+            (
+                Column::List {
+                    offsets,
+                    valid,
+                    child,
+                },
+                BoltType::List(items),
+            ) => {
+                for item in items.iter() {
+                    child.push(Some(item), col)?;
+                }
+                let last = *offsets.last().unwrap();
+                offsets.push(last + items.len() as i32);
+                valid.push(true);
+            }
             (_, other) => {
                 return Err(format!(
                     "column `{col}`: mixed types in one column (got {})",
@@ -157,11 +190,27 @@ impl Column {
             Column::Str(mut b) => Arc::new(b.finish()),
             Column::Date(mut b) => Arc::new(b.finish()),
             Column::LocalTs(mut b) | Column::Ts(mut b) => Arc::new(b.finish()),
+            Column::List {
+                offsets,
+                valid,
+                child,
+            } => {
+                let values = child.finish();
+                let field = Arc::new(Field::new("item", values.data_type().clone(), true));
+                let nulls = NullBuffer::from(valid);
+                Arc::new(ListArray::new(
+                    field,
+                    OffsetBuffer::new(ScalarBuffer::from(offsets)),
+                    values,
+                    Some(nulls),
+                ))
+            }
         }
     }
 }
 
-/// Python query parameter -> Bolt value (None, bool, int, float, str, list/tuple, dict).
+/// Python query parameter -> Bolt value: None, bool, int, float, str, list/tuple, dict,
+/// datetime.date, datetime.datetime (aware -> DateTime, naive -> LocalDateTime).
 pub fn py_to_bolt(obj: &Bound<'_, PyAny>) -> PyResult<BoltType> {
     if obj.is_none() {
         return Ok(BoltType::Null(neo4rs::BoltNull));
@@ -192,6 +241,20 @@ pub fn py_to_bolt(obj: &Bound<'_, PyAny>) -> PyResult<BoltType> {
             map.put(k.extract::<String>()?.into(), py_to_bolt(&v)?);
         }
         return Ok(BoltType::Map(map));
+    }
+    let dt_mod = obj.py().import("datetime")?;
+    // datetime before date: datetime.datetime is a subclass of datetime.date.
+    if obj.is_instance(&dt_mod.getattr("datetime")?)? {
+        if obj.getattr("tzinfo")?.is_none() {
+            let t: NaiveDateTime = obj.extract()?;
+            return Ok(BoltType::LocalDateTime(BoltLocalDateTime::from(t)));
+        }
+        let t: DateTime<FixedOffset> = obj.extract()?;
+        return Ok(BoltType::DateTime(BoltDateTime::from(t)));
+    }
+    if obj.is_instance(&dt_mod.getattr("date")?)? {
+        let d: NaiveDate = obj.extract()?;
+        return Ok(BoltType::Date(BoltDate::from(d)));
     }
     Err(PyTypeError::new_err(format!(
         "unsupported query parameter type: {}",

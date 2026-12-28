@@ -1,0 +1,23 @@
+{# Groups (rows) x engines (columns). Fill: gray = 1x, blue = faster than the baseline, red = slower (log2, clamped at 64x). Every cell is labeled. #}
+{% include "_style.gp.j2" %}
+set title "{{ title }}"
+unset border
+unset grid
+unset key
+set xrange [-0.5:{{ engines | length - 0.5 }}]
+set yrange [-0.5:{{ groups | length - 0.5 }}]
+set x2range [-0.5:{{ engines | length - 0.5 }}]
+unset xtics
+set x2tics ({% for e in engines %}"{{ e }}" {{ loop.index0 }}{{ ", " if not loop.last }}{% endfor %}) scale 0 rotate by 30 left
+set ytics ({% for g in groups %}"{{ g | replace("custom/", "") }}" {{ groups | length - loop.index }}{{ ", " if not loop.last }}{% endfor %}) scale 0
+set lmargin {{ lmargin }}
+set rmargin 6
+{% for c in cells %}
+set label "{{ c.label }}" at {{ c.x }},{{ c.y }} center front textcolor rgb "{{ c.ink }}" font "sans,12"
+{% endfor %}
+$cells << EOD
+{% for c in cells %}
+{{ c.x }} {{ c.y }} {{ c.fill | rgbint }}
+{% endfor %}
+EOD
+plot $cells using 1:2:($1-0.5):($1+0.5):($2-0.5):($2+0.5):3 with boxxyerror fc rgb variable fs solid 1.0 border lc rgb "#ffffff" lw 2

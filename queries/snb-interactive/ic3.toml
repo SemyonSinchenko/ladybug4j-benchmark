@@ -1,0 +1,38 @@
+dataset = "snb"
+title = "IC 3: Friends and friends of friends that have been to given countries"
+
+[params]
+# Not official LDBC parameters; selection rule: see NOTES.md
+sql = """
+WITH k AS (SELECT src AS a, dst AS b FROM {KNOWS:Person:Person}
+         UNION ALL SELECT dst, src FROM {KNOWS:Person:Person}),
+  top AS (SELECT a AS personId, row_number() OVER (ORDER BY count(*) DESC, a) AS rk
+          FROM k GROUP BY a), f2 AS (SELECT t.rk, t.personId, k1.b AS f FROM top t JOIN k k1 ON k1.a = t.personId WHERE t.rk <= 5
+         UNION SELECT t.rk, t.personId, k2.b FROM top t JOIN k k1 ON k1.a = t.personId
+               JOIN k k2 ON k2.a = k1.b WHERE t.rk <= 5 AND k2.b <> t.personId),
+  win AS (SELECT rk, TIMESTAMP '2010-06-01' + to_days(CAST(60 * rk AS INTEGER)) AS startDate,
+                 TIMESTAMP '2010-06-01' + to_days(CAST(60 * rk + 365 AS INTEGER)) AS endDate
+          FROM top WHERE rk <= 5),
+  msgs AS (SELECT hc.dst AS creator, hc.src AS id, p.creationDate FROM {HAS_CREATOR:Post:Person} hc
+           JOIN {Post} p ON p.id = hc.src
+           UNION ALL SELECT hc.dst, hc.src, c.creationDate FROM {HAS_CREATOR:Comment:Person} hc
+           JOIN {Comment} c ON c.id = hc.src),
+  loc AS (SELECT src AS id, dst AS country FROM {IS_LOCATED_IN:Post:Country}
+          UNION ALL SELECT src, dst FROM {IS_LOCATED_IN:Comment:Country}),
+  home AS (SELECT pl.src AS person, ip.dst AS country
+           FROM {IS_LOCATED_IN:Person:City} pl JOIN {IS_PART_OF:City:Country} ip ON ip.src = pl.dst),
+  visits AS (SELECT DISTINCT f2.rk, f2.personId, f2.f, loc.country
+             FROM f2 JOIN win USING (rk) JOIN msgs ON msgs.creator = f2.f
+             JOIN loc ON loc.id = msgs.id JOIN home ON home.person = f2.f
+             WHERE loc.country <> home.country
+               AND msgs.creationDate >= win.startDate AND msgs.creationDate < win.endDate),
+  pairs AS (SELECT x.rk, x.personId, x.country AS cx, y.country AS cy, count(*) AS n
+            FROM visits x JOIN visits y ON y.rk = x.rk AND y.f = x.f AND y.country > x.country
+            GROUP BY ALL),
+  best AS (SELECT *, row_number() OVER (PARTITION BY rk ORDER BY n DESC, cx, cy) AS r FROM pairs)
+SELECT best.personId, cx.name AS countryXName, cy.name AS countryYName, win.startDate, win.endDate
+FROM best JOIN win USING (rk)
+JOIN {Country} cx ON cx.id = best.cx JOIN {Country} cy ON cy.id = best.cy
+WHERE best.r = 1 ORDER BY best.rk
+"""
+count = 5

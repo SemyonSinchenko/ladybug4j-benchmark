@@ -1,0 +1,10 @@
+dataset = "snb"
+title = "Point lookup Post by id, reply tree up to 4 levels (variable length), creators of replies"
+
+[params]
+# the 5 Posts with the most direct replies (ties by id)
+sql = """
+SELECT dst AS postId FROM {REPLY_OF:Comment:Post}
+GROUP BY dst ORDER BY count(*) DESC, dst LIMIT 5
+"""
+count = 5

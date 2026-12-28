@@ -46,6 +46,14 @@ def test_scalar_types_and_nulls(client: BoltClient) -> None:
     assert t.column("ts").to_pylist()[0].hour == 8
 
 
+def test_integer_encodings(client: BoltClient) -> None:
+    # Bolt TINY_INT covers -16..127; upstream neo4rs 0.8.1 decoded -1 as 255 (vendored fix).
+    vals = [-(2**63), -(2**31) - 1, -129, -17, -16, -1, 0, 127, 128, 255, 2**31, 2**63 - 1]
+    q = "UNWIND $v AS x RETURN x"
+    assert client.query_arrow(q, {"v": vals}).column("x").to_pylist() == vals
+    assert client.query_arrow("RETURN -1 AS a, -16 AS b").to_pylist() == [{"a": -1, "b": -16}]
+
+
 def test_params(client: BoltClient) -> None:
     t = client.query_arrow(
         "RETURN $i AS i, $b AS b, $s AS s, size($l) AS n, $m.k AS k",
@@ -59,10 +67,29 @@ def test_empty_and_drain(client: BoltClient) -> None:
     assert client.query_drain("UNWIND range(1, 1000) AS x RETURN x") == 1000
 
 
+def test_lists(client: BoltClient) -> None:
+    t = client.query_arrow(
+        "UNWIND [[1, 2], null, [], [3]] AS l RETURN l, [x IN coalesce(l, []) | toString(x)] AS s"
+    )
+    assert t.schema.field("l").type == pa.list_(pa.int64())
+    assert t.column("l").to_pylist() == [[1, 2], None, [], [3]]
+    assert t.column("s").to_pylist() == [["1", "2"], [], [], ["3"]]
+
+
+def test_temporal_params(client: BoltClient) -> None:
+    aware = dt.datetime(2020, 1, 1, 10, 0, tzinfo=dt.UTC)
+    t = client.query_arrow(
+        "RETURN $d AS d, $ts.hour AS h, $lts.minute AS m, $ts > datetime('2019-01-01') AS later",
+        {"d": dt.date(2020, 1, 2), "ts": aware, "lts": dt.datetime(2020, 1, 1, 10, 30)},
+    )
+    assert t.to_pylist() == [{"d": dt.date(2020, 1, 2), "h": 10, "later": True, "m": 30}]
+
+
 @pytest.mark.parametrize(
     "query",
-    ["RETURN [1, 2] AS l", "UNWIND [1, 'a'] AS x RETURN x", "THIS IS NOT CYPHER"],
+    ["MATCH (n) RETURN n LIMIT 1", "UNWIND [1, 'a'] AS x RETURN x", "THIS IS NOT CYPHER"],
 )
 def test_errors(client: BoltClient, query: str) -> None:
+    client.execute("MERGE (:LbTestNode)")
     with pytest.raises(BoltError):
         client.query_arrow(query)

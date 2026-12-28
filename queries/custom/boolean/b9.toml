@@ -1,0 +1,2 @@
+dataset = "snb"
+title = "Expression ladder 3/3: six nested boolean expressions in the projection (no filter: all evaluated on every Comment -> creator row)"

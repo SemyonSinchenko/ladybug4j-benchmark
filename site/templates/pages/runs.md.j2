@@ -1,0 +1,14 @@
+---
+title: Runs
+sidebar_position: 1
+---
+
+# Runs
+
+Every published run, with per-query latencies, plots and failure details. A run may merge earlier runs of the same suite (same machine profile and the same parameter bindings); each run page lists its sources.
+
+| run | content | datasets | engines |
+|---|---|---|---|
+{% for r in runs %}
+| [{{ r.title }}](./{{ r.name }}/) | {{ r.about }} | {{ r.datasets | join(", ") }} | {{ r.meta.engines | reject("in", bolt_only) | list | length }} |
+{% endfor %}

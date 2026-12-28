@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 5: Most active posters of a given topic"
+
+[params]
+sql = "SELECT * FROM {params:bi-5} LIMIT 5"
+count = 5

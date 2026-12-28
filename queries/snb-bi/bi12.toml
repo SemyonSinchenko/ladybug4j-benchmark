@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 12: How many persons have a given number of posts"
+
+[params]
+sql = "SELECT * FROM {params:bi-12} LIMIT 5"
+count = 5

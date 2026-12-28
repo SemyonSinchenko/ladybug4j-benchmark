@@ -1,16 +1,10 @@
-# Example engine config (draft). Everything that affects performance must be here.
+# Neo4j Community (baseline). Published tarball from dist.neo4j.org.
+# Memory knobs are set per machine in configs/profiles/*.toml.
 version = "2026.11.0"
 
-[server]
-heap_initial = "8g"
-heap_max = "8g"
-pagecache = "16g"
-jvm_extra = []            # e.g. ["-XX:+UseZGC"]; profilers via `lb4j-bench one --jvm-arg ...`
+[neo4j_conf]
+"db.transaction.timeout" = "0"           # harness sets a per-query timeout instead (see suite)
+"server.jvm.additional" = ["-XX:+UseG1GC"]
 
 [client]
-fetch_size = 100000       # rows per Bolt PULL (neo4rs default 200 is ~2x slower on big results)
-
-[warmup]
-policy = "until-stable"   # fixed | time | until-stable
-max_iterations = 50
-cv_threshold = 0.05
+fetch_size = 100000                      # rows per Bolt PULL (neo4rs default 200 is ~2x slower)

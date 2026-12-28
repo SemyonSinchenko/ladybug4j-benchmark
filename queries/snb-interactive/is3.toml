@@ -1,0 +1,13 @@
+dataset = "snb"
+title = "IS 3: Friends of a person"
+
+[params]
+# Not official LDBC parameters; selection rule: see NOTES.md
+sql = """
+WITH k AS (SELECT src AS a, dst AS b FROM {KNOWS:Person:Person}
+         UNION ALL SELECT dst, src FROM {KNOWS:Person:Person}),
+  top AS (SELECT a AS personId, row_number() OVER (ORDER BY count(*) DESC, a) AS rk
+          FROM k GROUP BY a)
+SELECT personId FROM top WHERE rk <= 5 ORDER BY rk
+"""
+count = 5

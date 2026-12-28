@@ -1,0 +1,2 @@
+# DuckDB + DuckPGQ community extension, embedded. Published wheel + extension.
+[settings]                               # passed to duckdb.connect(config=...)

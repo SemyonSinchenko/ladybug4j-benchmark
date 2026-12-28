@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 3: Popular topics in a country"
+
+[params]
+sql = "SELECT * FROM {params:bi-3} LIMIT 5"
+count = 5

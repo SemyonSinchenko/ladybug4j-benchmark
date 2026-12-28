@@ -1,0 +1,7 @@
+dataset = "snb"
+title = "Distinct (liker, co-liker) Person pairs over shared LIKES, summarized"
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+# Working set: hash aggregation keyed by (a, c).
+#   SF0.1: 8.6 M co-like rows -> 1.04 M groups; DuckDB needs 64-96 MB without spilling (2 threads).
+#   SF1 (LIKES 16x, Messages 9.4x): ~230 M rows -> ~20-25 M groups, ~2-2.5 GB of hash table.
+#   Result: 1 row.

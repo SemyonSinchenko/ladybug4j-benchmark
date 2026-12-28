@@ -81,7 +81,8 @@ async fn collect_arrow(graph: &Graph, q: Query) -> Result<(Vec<RecordBatch>, Arc
 #[pymethods]
 impl BoltClient {
     #[new]
-    #[pyo3(signature = (uri, user, password, database=None, fetch_size=None, max_connections=None))]
+    #[pyo3(signature = (uri, user, password, database=None, fetch_size=None, max_connections=None, bolt_version=None))]
+    #[allow(clippy::too_many_arguments)]
     fn new(
         py: Python<'_>,
         uri: String,
@@ -90,7 +91,11 @@ impl BoltClient {
         database: Option<String>,
         fetch_size: Option<usize>,
         max_connections: Option<usize>,
+        bolt_version: Option<String>,
     ) -> PyResult<Self> {
+        // Offered protocol (process-wide in the vendored neo4rs): 4.1/4.0 by default; only
+        // "4.4" (Relate) or only "5.0" (Ladybug4j) for servers without 4.1.
+        neo4rs::set_offer_only(bolt_version.as_deref()).map_err(err)?;
         let rt = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()

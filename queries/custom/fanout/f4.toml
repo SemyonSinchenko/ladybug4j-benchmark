@@ -1,0 +1,12 @@
+dataset = "snb"
+title = "3-hop fan-out from one popular Tag: Tag <- Message -> creator - KNOWS - friend"
+
+[params]
+# the 5 Tags with the most Messages (ties by id)
+sql = """
+SELECT t.name AS tag FROM (
+  SELECT dst FROM {HAS_TAG:Post:Tag} UNION ALL SELECT dst FROM {HAS_TAG:Comment:Tag}
+) mt JOIN {Tag} t ON t.id = mt.dst
+GROUP BY t.id, t.name ORDER BY count(*) DESC, t.id LIMIT 5
+"""
+count = 5

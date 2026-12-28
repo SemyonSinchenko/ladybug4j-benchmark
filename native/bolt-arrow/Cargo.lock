@@ -715,6 +715,7 @@ name = "lb4j-bolt"
 version = "0.1.0"
 dependencies = [
  "arrow-array",
+ "arrow-buffer",
  "arrow-schema",
  "chrono",
  "neo4rs",
@@ -849,8 +850,6 @@ dependencies = [
 [[package]]
 name = "neo4rs"
 version = "0.8.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3b84545b0131fc8303b3668b06ce44ee4ffcf987f845747248bf2eeff57e749a"
 dependencies = [
  "async-trait",
  "backoff",

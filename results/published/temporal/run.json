@@ -1,0 +1,170 @@
+{
+ "name": "temporal",
+ "run_id": "aws-temporal1",
+ "baseline": "neo4j-community",
+ "engines": [
+  "neo4j-community",
+  "ladybug",
+  "duckpgq",
+  "lance-csr",
+  "relate",
+  "relate-bolt"
+ ],
+ "engine_kinds": {
+  "neo4j-community": "server",
+  "ladybug": "embedded",
+  "duckpgq": "embedded",
+  "lance-csr": "embedded",
+  "relate": "embedded",
+  "relate-bolt": "server"
+ },
+ "engine_versions": {
+  "ladybug": "0.24.1",
+  "duckpgq": "duckdb 2.0.1, duckpgq 7e300af593"
+ },
+ "datasets": [
+  "temporal-sf1",
+  "temporal-sf10"
+ ],
+ "profile": "aws-m7a-4xlarge",
+ "suite": {
+  "rounds": 5,
+  "warmup": {},
+  "timeout_s": 300.0,
+  "measure_budget_s": 300.0,
+  "drop_caches": true
+ },
+ "limits": {
+  "name": "default",
+  "MemoryMax": "56G",
+  "MemorySwapMax": "0"
+ },
+ "env": {
+  "host": {
+   "cpu": "AMD EPYC 9R14",
+   "cpus": 16,
+   "mem_gib": 61.4,
+   "kernel": "7.0.0-1021-aws",
+   "os": "Ubuntu 24.04.5 LTS",
+   "ec2_instance_type": "m7a.4xlarge",
+   "ec2_az": "eu-west-1a"
+  },
+  "python": "3.13.18",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+  "packages": {
+   "pyarrow": "27.0.0",
+   "duckdb": "2.0.1",
+   "ladybug": "0.24.1",
+   "lance-csr": "0.20.0",
+   "relate-db": "1.7.0",
+   "lb4j-bolt": "0.1.0"
+  },
+  "git": {
+   "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+   "dirty": true
+  },
+  "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+ },
+ "engine_config": {
+  "neo4j-community": {
+   "version": "2026.11.0",
+   "neo4j_conf": {
+    "db.transaction.timeout": "0",
+    "server.jvm.additional": [
+     "-XX:+UseG1GC"
+    ],
+    "server.memory.heap.initial_size": "20g",
+    "server.memory.heap.max_size": "20g",
+    "server.memory.pagecache.size": "20g"
+   },
+   "client": {
+    "fetch_size": 100000
+   }
+  },
+  "ladybug": {
+   "database": {
+    "buffer_pool_size": 42949672960,
+    "max_num_threads": 16
+   }
+  },
+  "duckpgq": {
+   "settings": {
+    "memory_limit": "40GiB",
+    "threads": 16
+   }
+  },
+  "lance-csr": {
+   "engine": {
+    "use_csr": true,
+    "target_partitions": 16
+   }
+  },
+  "relate": {
+   "version": "1.7.0"
+  },
+  "relate-bolt": {
+   "version": "1.7.0",
+   "serve_args": [],
+   "client": {
+    "fetch_size": 100000
+   }
+  }
+ },
+ "started": 1798408309.249274,
+ "finished": 1798414021.9891856,
+ "merged_from": {},
+ "queries": {
+  "custom/temporal/a01": "Window 2 days (~1%) + fee filter amount*1.08 > 10000; per-account count and cents",
+  "custom/temporal/a01_ctl": "Control for a01 (same query without its time predicate): Window 2 days (~1%) + fee filter amount*1.08 > 10000; per-account count and cents",
+  "custom/temporal/a02": "Window 18 days (~10%); distinct senders and transfer count",
+  "custom/temporal/a02_ctl": "Control for a02 (same query without its time predicate): Window 18 days (~10%); distinct senders and transfer count",
+  "custom/temporal/a03": "Window ~70 days (~50%); per-currency count and cents",
+  "custom/temporal/a03_ctl": "Control for a03 (same query without its time predicate): Window ~70 days (~50%); per-currency count and cents",
+  "custom/temporal/a04": "Structuring: per account and day, >= 5 transfers of 9000..10000 in 2024",
+  "custom/temporal/a04_ctl": "Control for a04 (same query without its time predicate): Structuring: per account and day, >= 5 transfers of 9000..10000 in 2024",
+  "custom/temporal/a05": "Velocity: transfers within 7 days of the sender's account creation",
+  "custom/temporal/a05_ctl": "Control for a05 (same query without its time predicate): Velocity: transfers within 7 days of the sender's account creation",
+  "custom/temporal/a06": "Risk score: per-account sum of a CASE score over one month, score >= 40",
+  "custom/temporal/a06_ctl": "Control for a06 (same query without its time predicate): Risk score: per-account sum of a CASE score over one month, score >= 40",
+  "custom/temporal/a07": "Window 2 days + exact DECIMAL fee filter; per-account count and cents",
+  "custom/temporal/a07_ctl": "Control for a07 (same query without its time predicate): Window 2 days + exact DECIMAL fee filter; per-account count and cents",
+  "custom/temporal/a08": "Window one month + CASE score filter >= 2; per-account count",
+  "custom/temporal/a08_ctl": "Control for a08 (same query without its time predicate): Window one month + CASE score filter >= 2; per-account count",
+  "custom/temporal/a09": "AML DECIMAL score: amount*1.08 - amount*0.015 + 25 > 9500 (exact); per-account count",
+  "custom/temporal/a09_ctl": "Control for a09 (same query without its time predicate): AML DECIMAL score: amount*1.08 - amount*0.015 + 25 > 9500 (exact); per-account count",
+  "custom/temporal/a10": "AML score from two CASE expressions (incl. a time condition) >= 3; per-account count",
+  "custom/temporal/a10_ctl": "Control for a10 (same query without its time predicate): AML score from two CASE expressions (incl. a time condition) >= 3; per-account count",
+  "custom/temporal/a11": "Sparse DECIMAL amount band, 1% of transfers",
+  "custom/temporal/a11_ctl": "Control for a11 (same query without its time predicate): Sparse DECIMAL amount band, 1% of transfers",
+  "custom/temporal/a12": "Sparse DECIMAL amount band, 0.1% of transfers",
+  "custom/temporal/a12_ctl": "Control for a12 (same query without its time predicate): Sparse DECIMAL amount band, 0.1% of transfers",
+  "custom/temporal/a13": "Sparse DECIMAL amount band, 0.01% of transfers",
+  "custom/temporal/a13_ctl": "Control for a13 (same query without its time predicate): Sparse DECIMAL amount band, 0.01% of transfers",
+  "custom/temporal/a14": "Sparse two-hop: both hops in a 0.1% DECIMAL amount band",
+  "custom/temporal/a14_ctl": "Control for a14 (same query without its time predicate): Sparse two-hop: both hops in a 0.1% DECIMAL amount band",
+  "custom/temporal/a15": "AML fee rate over a 7-day window (exact DECIMAL); count, distinct senders, cents",
+  "custom/temporal/a15_ctl": "Control for a15 (same query without its time predicate): AML fee rate over a 7-day window (exact DECIMAL); count, distinct senders, cents",
+  "custom/temporal/b01": "Relay pairs: second hop within 6 h after the first, forwarding 90.9..100% of the amount",
+  "custom/temporal/b01_ctl": "Control for b01 (same query without its time predicate): Relay pairs: second hop within 6 h after the first, forwarding 90.9..100% of the amount",
+  "custom/temporal/b02": "Fan-in burst: accounts receiving from >= 19 other senders within 1 h after a transfer",
+  "custom/temporal/b02_ctl": "Control for b02 (same query without its time predicate): Fan-in burst: accounts receiving from >= 19 other senders within 1 h after a transfer",
+  "custom/temporal/c01": "Time-respecting paths, 2 hops, amount >= 15000 per hop, span < 24 h: distinct sources",
+  "custom/temporal/c01_ctl": "Control for c01 (same query without its time predicate): Time-respecting paths, 2 hops, amount >= 15000 per hop, span < 24 h: distinct sources",
+  "custom/temporal/c02": "Time-respecting paths, 2 hops, amount >= 15000 per hop, span < 24 h: path count",
+  "custom/temporal/c02_ctl": "Control for c02 (same query without its time predicate): Time-respecting paths, 2 hops, amount >= 15000 per hop, span < 24 h: path count",
+  "custom/temporal/c03": "Time-respecting paths, 2 hops, amount >= 15000 per hop, span < 24 h: endpoints of sources < 1000",
+  "custom/temporal/c03_ctl": "Control for c03 (same query without its time predicate): Time-respecting paths, 2 hops, amount >= 15000 per hop, span < 24 h: endpoints of sources < 1000",
+  "custom/temporal/c04": "Time-respecting paths, 2..3 hops, amount >= 15000 per hop, span < 24 h: distinct sources",
+  "custom/temporal/c04_ctl": "Control for c04 (same query without its time predicate): Time-respecting paths, 2..3 hops, amount >= 15000 per hop, span < 24 h: distinct sources",
+  "custom/temporal/c05": "Time-respecting paths, 2..3 hops, amount >= 15000 per hop, span < 24 h: path count",
+  "custom/temporal/c05_ctl": "Control for c05 (same query without its time predicate): Time-respecting paths, 2..3 hops, amount >= 15000 per hop, span < 24 h: path count",
+  "custom/temporal/c06": "Time-respecting paths, 2..3 hops, amount >= 15000 per hop, span < 24 h: endpoints of sources < 1000",
+  "custom/temporal/c06_ctl": "Control for c06 (same query without its time predicate): Time-respecting paths, 2..3 hops, amount >= 15000 per hop, span < 24 h: endpoints of sources < 1000",
+  "custom/temporal/c07": "Time-respecting paths, 2..4 hops, amount >= 15000 per hop, span < 24 h: distinct sources",
+  "custom/temporal/c07_ctl": "Control for c07 (same query without its time predicate): Time-respecting paths, 2..4 hops, amount >= 15000 per hop, span < 24 h: distinct sources",
+  "custom/temporal/c08": "Time-respecting paths, 2..4 hops, amount >= 15000 per hop, span < 24 h: path count",
+  "custom/temporal/c08_ctl": "Control for c08 (same query without its time predicate): Time-respecting paths, 2..4 hops, amount >= 15000 per hop, span < 24 h: path count",
+  "custom/temporal/c09": "Time-respecting paths, 2..4 hops, amount >= 15000 per hop, span < 24 h: endpoints of sources < 1000",
+  "custom/temporal/c09_ctl": "Control for c09 (same query without its time predicate): Time-respecting paths, 2..4 hops, amount >= 15000 per hop, span < 24 h: endpoints of sources < 1000"
+ }
+}

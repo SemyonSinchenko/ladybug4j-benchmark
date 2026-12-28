@@ -1,0 +1,10 @@
+WITH
+  e AS (SELECT src, dst, ts FROM Account_Transfer_Account WHERE amount >= 15000.00),
+  p AS (
+    SELECT e1.src AS a, e2.dst AS b
+    FROM e e1 JOIN e e2 ON e2.src = e1.dst
+    UNION ALL
+    SELECT e1.src AS a, e3.dst AS b
+    FROM e e1 JOIN e e2 ON e2.src = e1.dst JOIN e e3 ON e3.src = e2.dst
+  )
+SELECT count(*) AS paths FROM p

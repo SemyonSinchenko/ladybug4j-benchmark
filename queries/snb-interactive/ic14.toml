@@ -1,0 +1,21 @@
+dataset = "snb"
+title = "IC 14: Trusted connection paths (Interactive v1 formulation, see NOTES.md)"
+
+[params]
+# Not official LDBC parameters; selection rule: see NOTES.md
+sql = """
+WITH k AS (SELECT src AS a, dst AS b FROM {KNOWS:Person:Person}
+         UNION ALL SELECT dst, src FROM {KNOWS:Person:Person}),
+  deg AS (SELECT a, count(*) AS deg FROM k GROUP BY a),
+  bfs AS (SELECT s, n, min(d) AS d FROM (
+            WITH RECURSIVE r(s, n, d) AS (
+              SELECT a, a, 0 FROM (SELECT a FROM deg WHERE deg = 1 ORDER BY a LIMIT 50)
+              UNION SELECT r.s, k.b, r.d + 1 FROM r JOIN k ON k.a = r.n WHERE r.d < 10)
+            SELECT * FROM r) GROUP BY s, n),
+  maxd AS (SELECT max(d) AS m FROM bfs),
+  pairs AS (SELECT s, n, d, m - d AS off, row_number() OVER (PARTITION BY d ORDER BY s, n) AS rk
+            FROM bfs, maxd WHERE s < n AND d BETWEEN m - 3 AND m)
+SELECT s AS person1Id, n AS person2Id FROM pairs WHERE rk = 1 OR (rk = 2 AND off = 0)
+ORDER BY off, rk
+"""
+count = 5

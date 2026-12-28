@@ -1,0 +1,41 @@
+---
+title: Instance
+sidebar_position: 3
+---
+
+# Instance
+
+{% for h in hosts %}
+## Profile `{{ h.profile }}`{% if h.limits and h.limits.MemoryMax %} — memory limit {{ h.limits.MemoryMax }}{% endif %}
+
+
+| | |
+|---|---|
+| instance type | {{ h.env.host.get("ec2_instance_type") or "n/a" }} |
+| CPU | {{ h.env.host.cpu }}, {{ h.env.host.cpus }} vCPUs |
+| memory | {{ h.env.host.mem_gib }} GiB |
+| OS / kernel | {{ h.env.host.os }} / {{ h.env.host.kernel }} |
+| Python / Java | {{ h.env.python }} / {{ h.env.java | esc }} |
+| Bolt client build | {{ h.env.get("bolt_arrow_rustflags", "") | esc }} |
+| engine-process limits | {{ h.limits | esc }} |
+| suite | {{ h.suite | esc }} |
+| packages | {% for k, v in h.env.get("packages", {}).items() %}{{ k }} {{ v }}{{ ", " if not loop.last }}{% endfor %} |
+
+Used by: {% for r in h.runs %}`{{ r }}`{{ ", " if not loop.last }}{% endfor %}.
+
+<details>
+<summary>Engine settings</summary>
+
+{% for e, c in h.configs.items() %}
+**{{ e }}**
+
+```json
+{{ c | json(indent=1) }}
+```
+
+{% endfor %}
+</details>
+
+{% endfor %}
+
+Host settings applied by `scripts/remote-setup.sh`: CPU frequency governor `performance` (where the platform exposes it), `vm.swappiness=1`. Limits are systemd scopes on cgroup v2 (`MemoryMax`, `MemorySwapMax=0`), applied to the engine process — the embedded worker or the server JVM / binary.

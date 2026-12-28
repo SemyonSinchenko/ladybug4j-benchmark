@@ -1,0 +1,10 @@
+dataset = "snb"
+title = "Point lookup Forum by id, members -> KNOWS -> friends' cities; top 10 cities"
+
+[params]
+# the 5 Forums with the most members (ties by id)
+sql = """
+SELECT src AS forumId FROM {HAS_MEMBER:Forum:Person}
+GROUP BY src ORDER BY count(*) DESC, src LIMIT 5
+"""
+count = 5

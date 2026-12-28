@@ -1,0 +1,3 @@
+# lance-csr, embedded (Cypher over Lance datasets). Published wheel `lance-csr`.
+[engine]
+use_csr = true                           # build/load the CSR index (untimed, at open)

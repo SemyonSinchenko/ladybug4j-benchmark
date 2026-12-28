@@ -1,0 +1,2 @@
+dataset = "snb"
+title = "Control: KNOWS 2-paths with independent per-endpoint filters (factorizable: count(a) x count(c) per b)"

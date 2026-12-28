@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 9: Top thread initiators"
+
+[params]
+sql = "SELECT * FROM {params:bi-9} LIMIT 5"
+count = 5

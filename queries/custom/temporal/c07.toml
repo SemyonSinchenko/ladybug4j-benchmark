@@ -1,0 +1,12 @@
+dataset = "temporal"
+title = "Time-respecting paths, 2..4 hops, amount >= 15000 per hop, span < 24 h: distinct sources"
+# Ladybug4j temporal workload: c07_paths_k4_exists.cypher (commit ca320f4). See README.md.
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+lance-csr = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"

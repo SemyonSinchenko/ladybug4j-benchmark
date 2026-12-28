@@ -1,0 +1,7 @@
+dataset = "finbench"
+title = "Complex read 7: transfer in/out ratio"
+
+[params]
+# official FinBench SF0.1 parameters, first rows in file order; epoch millis -> naive UTC timestamp
+sql = "SELECT column0::BIGINT AS id, column1::DOUBLE AS threshold, make_timestamp(column2::BIGINT * 1000) AS startTime, make_timestamp(column3::BIGINT * 1000) AS endTime FROM {params:complex_7}"
+count = 5

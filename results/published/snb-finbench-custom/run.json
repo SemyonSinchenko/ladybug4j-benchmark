@@ -1,0 +1,492 @@
+{
+ "name": "snb-finbench-custom",
+ "run_id": "aws-all-main",
+ "baseline": "neo4j-community",
+ "engines": [
+  "neo4j-community",
+  "ladybug",
+  "duckpgq",
+  "lance-csr",
+  "relate",
+  "relate-bolt",
+  "ladybug4j",
+  "ladybug4j-bolt"
+ ],
+ "engine_kinds": {
+  "neo4j-community": "server",
+  "ladybug": "embedded",
+  "duckpgq": "embedded",
+  "lance-csr": "embedded",
+  "relate": "embedded",
+  "relate-bolt": "server",
+  "ladybug4j": "embedded",
+  "ladybug4j-bolt": "server"
+ },
+ "engine_versions": {
+  "duckpgq": "duckdb 2.0.1, duckpgq 7e300af593",
+  "ladybug": "0.24.1",
+  "ladybug4j": "0.1.0 (7ec36e8)",
+  "ladybug4j-bolt": "0.1.0 (7ec36e8)",
+  "lance-csr": "0.20.0",
+  "neo4j-community": "2026.11.0",
+  "relate": "1.7.0",
+  "relate-bolt": "1.7.0"
+ },
+ "datasets": [
+  "snb-sf0.1",
+  "finbench-sf0.1",
+  "snb-sf1",
+  "finbench-sf1"
+ ],
+ "profile": "aws-m7a-4xlarge",
+ "suite": {
+  "rounds": 5,
+  "warmup": {},
+  "timeout_s": 300.0,
+  "measure_budget_s": 300.0,
+  "drop_caches": true
+ },
+ "limits": {
+  "name": "default",
+  "MemoryMax": "56G",
+  "MemorySwapMax": "0"
+ },
+ "env": {
+  "host": {
+   "cpu": "AMD EPYC 9R14",
+   "cpus": 16,
+   "mem_gib": 61.4,
+   "kernel": "7.0.0-1021-aws",
+   "os": "Ubuntu 24.04.5 LTS",
+   "ec2_instance_type": "m7a.4xlarge",
+   "ec2_az": "eu-west-1a"
+  },
+  "python": "3.13.18",
+  "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+  "packages": {
+   "pyarrow": "27.0.0",
+   "duckdb": "2.0.1",
+   "ladybug": "0.24.1",
+   "lance-csr": "0.20.0",
+   "relate-db": "1.7.0",
+   "lb4j-bolt": "0.1.0"
+  },
+  "git": {
+   "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+   "dirty": true
+  },
+  "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+ },
+ "engine_config": {
+  "neo4j-community": {
+   "version": "2026.11.0",
+   "neo4j_conf": {
+    "db.transaction.timeout": "0",
+    "server.jvm.additional": [
+     "-XX:+UseG1GC"
+    ],
+    "server.memory.heap.initial_size": "20g",
+    "server.memory.heap.max_size": "20g",
+    "server.memory.pagecache.size": "20g"
+   },
+   "client": {
+    "fetch_size": 100000
+   }
+  },
+  "ladybug": {
+   "database": {
+    "buffer_pool_size": 42949672960,
+    "max_num_threads": 16
+   }
+  },
+  "duckpgq": {
+   "settings": {
+    "memory_limit": "40GiB",
+    "threads": 16
+   }
+  },
+  "lance-csr": {
+   "engine": {
+    "use_csr": true,
+    "target_partitions": 16
+   }
+  },
+  "relate": {
+   "version": "1.7.0"
+  },
+  "relate-bolt": {
+   "version": "1.7.0",
+   "serve_args": [],
+   "client": {
+    "fetch_size": 100000
+   }
+  },
+  "ladybug4j": {
+   "commit": "7ec36e8a37f16c681af9c5a0396dd2e4c6740e59",
+   "java_home": "/home/ubuntu/lb4j/servers/ladybug4j/jdk",
+   "writer_version": "0.22.1",
+   "writer_venv": "/home/ubuntu/lb4j/servers/ladybug-0.22.1-venv",
+   "jvm": {
+    "log_directory": "/home/ubuntu/lb4j/servers/ladybug4j/logs",
+    "log_level": "WARNING",
+    "max_memory": "48GiB"
+   },
+   "database": {
+    "threads": 16
+   }
+  },
+  "ladybug4j-bolt": {
+   "commit": "7ec36e8a37f16c681af9c5a0396dd2e4c6740e59",
+   "jvm_options": [
+    "-Xms8g",
+    "-Xmx8g"
+   ],
+   "database_options": {
+    "threads": 16,
+    "memory_budget_bytes": 42949672960
+   },
+   "client": {
+    "fetch_size": 100000
+   }
+  }
+ },
+ "started": 1798386471.3902197,
+ "finished": 1798388166.2259276,
+ "merged_from": {
+  "aws-cx1": {
+   "profile": "aws-m7a-4xlarge",
+   "suite": {
+    "rounds": 5,
+    "warmup": {},
+    "timeout_s": 300.0,
+    "measure_budget_s": 300.0,
+    "drop_caches": true
+   },
+   "limits": {
+    "name": "default",
+    "MemoryMax": "56G",
+    "MemorySwapMax": "0"
+   },
+   "env": {
+    "host": {
+     "cpu": "AMD EPYC 9R14",
+     "cpus": 16,
+     "mem_gib": 61.4,
+     "kernel": "7.0.0-1021-aws",
+     "os": "Ubuntu 24.04.5 LTS",
+     "ec2_instance_type": "m7a.4xlarge",
+     "ec2_az": "eu-west-1a"
+    },
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "packages": {
+     "pyarrow": "27.0.0",
+     "duckdb": "2.0.1",
+     "ladybug": "0.24.1",
+     "lance-csr": "0.20.0",
+     "relate-db": "1.7.0",
+     "lb4j-bolt": "0.1.0"
+    },
+    "git": {
+     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+     "dirty": true
+    },
+    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+   },
+   "engines": [
+    "neo4j-community",
+    "ladybug",
+    "duckpgq",
+    "lance-csr",
+    "relate",
+    "relate-bolt"
+   ]
+  },
+  "aws-rb-main": {
+   "profile": "aws-m7a-4xlarge",
+   "suite": {
+    "rounds": 5,
+    "warmup": {},
+    "timeout_s": 300.0,
+    "measure_budget_s": 300.0,
+    "drop_caches": true
+   },
+   "limits": {
+    "name": "default",
+    "MemoryMax": "56G",
+    "MemorySwapMax": "0"
+   },
+   "env": {
+    "host": {
+     "cpu": "AMD EPYC 9R14",
+     "cpus": 16,
+     "mem_gib": 61.4,
+     "kernel": "7.0.0-1021-aws",
+     "os": "Ubuntu 24.04.5 LTS",
+     "ec2_instance_type": "m7a.4xlarge",
+     "ec2_az": "eu-west-1a"
+    },
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "packages": {
+     "pyarrow": "27.0.0",
+     "duckdb": "2.0.1",
+     "ladybug": "0.24.1",
+     "lance-csr": "0.20.0",
+     "relate-db": "1.7.0",
+     "lb4j-bolt": "0.1.0"
+    },
+    "git": {
+     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+     "dirty": true
+    },
+    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+   },
+   "engines": [
+    "relate-bolt"
+   ]
+  },
+  "aws-l4j-main": {
+   "profile": "aws-m7a-4xlarge",
+   "suite": {
+    "rounds": 5,
+    "warmup": {},
+    "timeout_s": 300.0,
+    "measure_budget_s": 300.0,
+    "drop_caches": true
+   },
+   "limits": {
+    "name": "default",
+    "MemoryMax": "56G",
+    "MemorySwapMax": "0"
+   },
+   "env": {
+    "host": {
+     "cpu": "AMD EPYC 9R14",
+     "cpus": 16,
+     "mem_gib": 61.4,
+     "kernel": "7.0.0-1021-aws",
+     "os": "Ubuntu 24.04.5 LTS",
+     "ec2_instance_type": "m7a.4xlarge",
+     "ec2_az": "eu-west-1a"
+    },
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "packages": {
+     "pyarrow": "27.0.0",
+     "duckdb": "2.0.1",
+     "ladybug": "0.24.1",
+     "lance-csr": "0.20.0",
+     "relate-db": "1.7.0",
+     "lb4j-bolt": "0.1.0"
+    },
+    "git": {
+     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+     "dirty": true
+    },
+    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+   },
+   "engines": [
+    "neo4j-community",
+    "ladybug4j",
+    "ladybug4j-bolt"
+   ]
+  },
+  "aws-math-fix1": {
+   "profile": "aws-m7a-4xlarge",
+   "suite": {
+    "rounds": 5,
+    "warmup": {},
+    "timeout_s": 300.0,
+    "measure_budget_s": 300.0,
+    "drop_caches": true
+   },
+   "limits": {
+    "name": "default",
+    "MemoryMax": "56G",
+    "MemorySwapMax": "0"
+   },
+   "env": {
+    "host": {
+     "cpu": "AMD EPYC 9R14",
+     "cpus": 16,
+     "mem_gib": 61.4,
+     "kernel": "7.0.0-1021-aws",
+     "os": "Ubuntu 24.04.5 LTS",
+     "ec2_instance_type": "m7a.4xlarge",
+     "ec2_az": "eu-west-1a"
+    },
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "packages": {
+     "pyarrow": "27.0.0",
+     "duckdb": "2.0.1",
+     "ladybug": "0.24.1",
+     "lance-csr": "0.20.0",
+     "relate-db": "1.7.0",
+     "lb4j-bolt": "0.1.0"
+    },
+    "git": {
+     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+     "dirty": true
+    },
+    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+   },
+   "engines": [
+    "neo4j-community",
+    "ladybug",
+    "duckpgq",
+    "lance-csr",
+    "relate"
+   ]
+  },
+  "aws-main-try1": {
+   "profile": "aws-m7a-4xlarge",
+   "suite": {
+    "rounds": 5,
+    "warmup": {},
+    "timeout_s": 300.0,
+    "measure_budget_s": 300.0,
+    "drop_caches": true
+   },
+   "limits": {
+    "name": "default",
+    "MemoryMax": "56G",
+    "MemorySwapMax": "0"
+   },
+   "env": {
+    "host": {
+     "cpu": "AMD EPYC 9R14",
+     "cpus": 16,
+     "mem_gib": 61.4,
+     "kernel": "7.0.0-1021-aws",
+     "os": "Ubuntu 24.04.5 LTS",
+     "ec2_instance_type": "m7a.4xlarge",
+     "ec2_az": "eu-west-1a"
+    },
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "packages": {
+     "pyarrow": "27.0.0",
+     "duckdb": "2.0.1",
+     "ladybug": "0.24.1",
+     "lance-csr": "0.20.0",
+     "relate-db": "1.7.0",
+     "lb4j-bolt": "0.1.0"
+    },
+    "git": {
+     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+     "dirty": true
+    },
+    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+   },
+   "engines": [
+    "neo4j-community",
+    "ladybug",
+    "duckpgq",
+    "lance-csr",
+    "relate"
+   ]
+  }
+ },
+ "queries": {
+  "custom/boolean/b1": "Nested AND / OR / NOT over both endpoints of KNOWS (node properties only)",
+  "custom/boolean/b2": "XOR chain and CASE classification over Person -LIKES-> Message -HAS_CREATOR-> Person",
+  "custom/boolean/b3": "Boolean predicates mixing edge properties (KNOWS.creationDate, WORK_AT.workFrom) and node properties",
+  "custom/boolean/b4": "NULL handling (three-valued logic): Post language / imageFile / content are NULL for half the Posts",
+  "custom/boolean/b5": "Long IN / NOT IN lists and CASE inside a Message -> Tag traversal",
+  "custom/boolean/b6": "Expression ladder 0/3: one comparison per Comment -> creator row (baseline for b7-b9)",
+  "custom/boolean/b7": "Expression ladder 1/3: flat chain of 16 comparisons (4 AND-chains joined by OR) per Comment -> creator row",
+  "custom/boolean/b8": "Expression ladder 2/3: nested AND / OR / NOT tree (31 leaves, depth 6) per Comment -> creator row",
+  "custom/boolean/b9": "Expression ladder 3/3: six nested boolean expressions in the projection (no filter: all evaluated on every Comment -> creator row)",
+  "custom/degrees/d1": "KNOWS degree distribution (buckets of 10, Persons without friends included)",
+  "custom/degrees/d2": "Top 20 Messages by LIKES in-degree",
+  "custom/degrees/d3": "Average / max degree per label (zero-degree nodes included), one row per label",
+  "custom/degrees/d4": "Distinct 2-hop KNOWS neighbourhood size per Person, aggregated over all Persons",
+  "custom/degrees/d5": "Top 10 Persons by combined in-degree (HAS_CREATOR) + out-degree (LIKES), zero degrees kept",
+  "custom/extend/e1": "Point lookup Person by id, 1 hop to its Messages, filter on Message date",
+  "custom/extend/e2": "Point lookup Person, 2 hops KNOWS, filter friends-of-friends on gender and birthday",
+  "custom/extend/e3": "Point lookup Person, KNOWS (edge date filter) -> friend's Posts -> Tags; top 10 tags",
+  "custom/extend/e4": "Point lookup Post by id, reply tree up to 4 levels (variable length), creators of replies",
+  "custom/extend/e5": "Point lookup Forum by id, members -> KNOWS -> friends' cities; top 10 cities",
+  "custom/fanout/f1": "1-hop fan-out from every Person to all of its Messages (count + sum of a far-end property)",
+  "custom/fanout/f2": "2-hop KNOWS fan-out from every Person (friend-of-friend paths, a <> c)",
+  "custom/fanout/f3": "3-hop KNOWS fan-out from one high-degree Person (paths, no edge reused)",
+  "custom/fanout/f4": "3-hop fan-out from one popular Tag: Tag <- Message -> creator - KNOWS - friend",
+  "custom/fanout/f5": "2-hop fan-out from one Person through its Forums to all co-members",
+  "custom/histogram/h1": "Control: KNOWS 2-paths with independent per-endpoint filters (factorizable: count(a) x count(c) per b)",
+  "custom/histogram/h2": "KNOWS 2-paths with an equality join across the endpoints (a.browserUsed = c.browserUsed, a <> c)",
+  "custom/histogram/h3": "KNOWS 2-paths with an inequality across the endpoints (a.birthday < c.birthday)",
+  "custom/histogram/h4": "KNOWS 2-paths with an inequality across the two edges (k1.creationDate < k2.creationDate)",
+  "custom/histogram/h5": "KNOWS 2-paths monotone in birthday (a.birthday < b.birthday < c.birthday)",
+  "custom/histogram/h6": "Friend x moderated-Forum star around a Person with a cross-type inequality (a.creationDate < f.creationDate)",
+  "custom/math/m1": "Basic double/int arithmetic (+ - * / %) in a filter and in aggregates over Message -> creator",
+  "custom/math/m10": "Expression ladder 3/3: chained DECIMAL(18,4) arithmetic (exact) in a filter per Comment -> creator row",
+  "custom/math/m2": "Rounding family + sqrt (floor, ceil, round, abs, sqrt) aggregated per creator gender",
+  "custom/math/m3": "Transcendental functions (ln, log10, exp, ^, sin, cos, atan2) aggregated per creator browser",
+  "custom/math/m4": "Math in a join predicate across the pattern: reply length within sqrt(parent length) of the parent",
+  "custom/math/m5": "Double arithmetic on 2-hop TRANSFER chains: amount ratio band filter, ratio, fee and max-drop aggregates",
+  "custom/math/m6": "DECIMAL(18,2) arithmetic: 2-hop TRANSFER chains whose second amount is within 80..100% of the first (exact)",
+  "custom/math/m7": "Expression ladder 0/3: one multiplication per Comment -> creator row (baseline for m8-m10)",
+  "custom/math/m8": "Expression ladder 1/3: degree-10 polynomial (Horner, 20 chained double ops) per Comment -> creator row",
+  "custom/math/m9": "Expression ladder 2/3: branchy mixed int/double chains (CASE, %, /) over three inputs per Comment -> creator row",
+  "custom/sparse/p1": "Sparse vertex filter, 10% of Message vertices (m.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/sparse/p2": "Sparse vertex filter, 1% of Message vertices (m.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/sparse/p3": "Sparse vertex filter, 0.1% of Message vertices (m.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/sparse/p4": "Sparse vertex filter, 0.01% of Message vertices (m.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/sparse/p5": "Sparse edge filter, 10% of LIKES edges (l.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/sparse/p6": "Sparse edge filter, 1% of LIKES edges (l.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/sparse/p7": "Sparse edge filter, 0.1% of LIKES edges (l.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/sparse/p8": "Sparse edge filter, 0.01% of LIKES edges (l.creationDate window), inside Person-KNOWS-Person-LIKES->Message-HAS_CREATOR->Person",
+  "custom/strings/s1": "Regex (=~, full match): Messages whose content contains a 4-digit number, with their creators",
+  "custom/strings/s2": "Regex (=~) with case-insensitive alternation on Comments of friends, per browser",
+  "custom/strings/s3": "STARTS WITH / ENDS WITH / CONTAINS on Comment content and friends' e-mail lists in a 2-hop traversal",
+  "custom/strings/s4": "toUpper / toLower: case-insensitive Tag-name match, grouped by upper-cased name (top 20)",
+  "custom/strings/s5": "substring + size: Comments about X grouped by X's initial, total content length",
+  "custom/strings/s6": "String concatenation in a predicate across a KNOWS edge and in an aggregate",
+  "custom/triangles/t1": "Count undirected KNOWS triangles (each once: a.id < b.id < c.id)",
+  "custom/triangles/t2": "Per-Person KNOWS triangle count (local triangles), top 10",
+  "custom/triangles/t3": "Directed/labelled triangle: Person LIKES a Message created by a Person they KNOW",
+  "custom/triangles/t4": "Labelled triangle: two Persons who KNOW each other and share an interest Tag",
+  "custom/triangles/t5": "Labelled triangle: Comment replying to a Message that carries one of the Comment's Tags",
+  "finbench/tcr1": "Complex read 1: blocked medium related accounts",
+  "finbench/tcr10": "Complex read 10: similarity of investor relationship",
+  "finbench/tcr11": "Complex read 11: guarantee chain detection",
+  "finbench/tcr12": "Complex read 12: transfer to company amount statistics",
+  "finbench/tcr2": "Complex read 2: fund gathered from the accounts applying loans",
+  "finbench/tcr3": "Complex read 3: shortest transfer path",
+  "finbench/tcr4": "Complex read 4: three accounts in a transfer cycle",
+  "finbench/tcr5": "Complex read 5: exact account transfer trace",
+  "finbench/tcr6": "Complex read 6: withdrawal after many-to-one transfer",
+  "finbench/tcr7": "Complex read 7: transfer in/out ratio",
+  "finbench/tcr8": "Complex read 8: transfer trace after loan applied",
+  "finbench/tcr9": "Complex read 9: money laundering with loan involved",
+  "finbench/tsr1": "Simple read 1: exact account query",
+  "finbench/tsr2": "Simple read 2: transfer-ins and transfer-outs",
+  "finbench/tsr3": "Simple read 3: many-to-one blocked account monitoring",
+  "finbench/tsr4": "Simple read 4: account transfer-outs over threshold",
+  "finbench/tsr5": "Simple read 5: account transfer-ins over threshold",
+  "finbench/tsr6": "Simple read 6: accounts with the same transfer sources of exact account",
+  "snb-interactive/ic1": "IC 1: Transitive friends with certain name",
+  "snb-interactive/ic10": "IC 10: Friend recommendation",
+  "snb-interactive/ic11": "IC 11: Job referral",
+  "snb-interactive/ic12": "IC 12: Expert search",
+  "snb-interactive/ic13": "IC 13: Single shortest path",
+  "snb-interactive/ic14": "IC 14: Trusted connection paths (Interactive v1 formulation, see NOTES.md)",
+  "snb-interactive/ic2": "IC 2: Recent messages by your friends",
+  "snb-interactive/ic3": "IC 3: Friends and friends of friends that have been to given countries",
+  "snb-interactive/ic4": "IC 4: New topics",
+  "snb-interactive/ic5": "IC 5: New groups",
+  "snb-interactive/ic6": "IC 6: Tag co-occurrence",
+  "snb-interactive/ic7": "IC 7: Recent likers",
+  "snb-interactive/ic8": "IC 8: Recent replies",
+  "snb-interactive/ic9": "IC 9: Recent messages by friends or friends of friends",
+  "snb-interactive/is1": "IS 1: Profile of a person",
+  "snb-interactive/is2": "IS 2: Recent messages of a person",
+  "snb-interactive/is3": "IS 3: Friends of a person",
+  "snb-interactive/is4": "IS 4: Content of a message",
+  "snb-interactive/is5": "IS 5: Creator of a message",
+  "snb-interactive/is6": "IS 6: Forum of a message",
+  "snb-interactive/is7": "IS 7: Replies of a message"
+ }
+}

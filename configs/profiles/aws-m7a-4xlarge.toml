@@ -1,0 +1,42 @@
+# m7a.4xlarge: 16 physical cores (no SMT), 64 GiB RAM.
+# Every engine gets the same budget: 16 threads, ~40 GiB for data/buffers,
+# and the process (worker or server) runs under limits profile "default" (56 GiB cap).
+limits = "default"
+
+[neo4j-community.neo4j_conf]
+"server.memory.heap.initial_size" = "20g"
+"server.memory.heap.max_size" = "20g"
+"server.memory.pagecache.size" = "20g"
+
+[ladybug.database]
+buffer_pool_size = 42949672960            # 40 GiB
+max_num_threads = 16
+
+[duckpgq.settings]
+memory_limit = "40GiB"
+threads = 16
+
+[lance-csr.engine]
+target_partitions = 16
+
+# Ladybug4j: same budget as the others (~40 GiB data, 16 threads). Embedded: max_memory is
+# the process budget; the package gives the heap 1/4 capped at 8 GiB, 128 MiB JVM overhead,
+# and the rest (~40 GiB) to the data budget. The Bolt server gets the same split explicitly.
+[ladybug4j.jvm]
+max_memory = "48GiB"
+
+[ladybug4j.database]
+threads = 16
+
+[ladybug4j-eager.jvm]
+max_memory = "48GiB"
+
+[ladybug4j-eager.database]
+threads = 16
+
+[ladybug4j-bolt]
+jvm_options = ["-Xms8g", "-Xmx8g"]
+
+[ladybug4j-bolt.database_options]
+threads = 16
+memory_budget_bytes = 42949672960    # 40 GiB

@@ -44,14 +44,24 @@ class Engine(ABC):
     name: ClassVar[str]
     dialect: ClassVar[Dialect]
     kind: ClassVar[Kind]
+    # Query-override files of these engines apply when this engine has none (same language).
+    override_fallbacks: ClassVar[tuple[str, ...]] = ()
 
     @abstractmethod
     def open(self, ctx: EngineContext) -> None:
         """Connect / open the database. Not timed."""
 
+    def prepare_params(self, params: Mapping[str, Any]) -> dict[str, Any]:
+        """Convert parameters to what the engine expects. Called OUTSIDE the timed region."""
+        return dict(params)
+
     @abstractmethod
     def run(self, query: str, params: Mapping[str, Any]) -> pa.Table:
         """Execute one query and return ALL rows. This is the timed call."""
+
+    def normalize_result(self, table: pa.Table) -> pa.Table:
+        """Result fix-ups for VALIDATION only (called outside timing, never timed)."""
+        return table
 
     def close(self) -> None:  # noqa: B027 - optional hook, default no-op
         """Release resources. Not timed."""

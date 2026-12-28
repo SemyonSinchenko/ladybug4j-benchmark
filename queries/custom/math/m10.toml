@@ -1,0 +1,7 @@
+dataset = "snb"
+title = "Expression ladder 3/3: chained DECIMAL(18,4) arithmetic (exact) in a filter per Comment -> creator row"
+# No default .cypher: Cypher has no DECIMAL. Only ladybug and duckpgq implement it; the
+# reference is set explicitly below (as for m6). See NOTES.md.
+
+[validate]
+reference = "ladybug"

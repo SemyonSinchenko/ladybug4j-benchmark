@@ -1,0 +1,8 @@
+# Relate Bolt server: `relate serve --bolt` from the same published release binary as
+# `relate`, serving the `relate` database --read-only. Loopback, auth none (like Neo4j
+# here). Query timeout = suite timeout + 5 s (harness-owned). Extra flags: serve_args.
+version = "1.7.0"
+serve_args = []
+
+[client]
+fetch_size = 100000

@@ -1,0 +1,19 @@
+dataset = "snb"
+title = "IC 6: Tag co-occurrence"
+
+[params]
+# Not official LDBC parameters; selection rule: see NOTES.md
+sql = """
+WITH k AS (SELECT src AS a, dst AS b FROM {KNOWS:Person:Person}
+         UNION ALL SELECT dst, src FROM {KNOWS:Person:Person}),
+  top AS (SELECT a AS personId, row_number() OVER (ORDER BY count(*) DESC, a) AS rk
+          FROM k GROUP BY a),
+  posts AS (SELECT t.rk, t.personId, hc.src AS post FROM top t JOIN k k1 ON k1.a = t.personId
+            JOIN {HAS_CREATOR:Post:Person} hc ON hc.dst = k1.b WHERE t.rk <= 5),
+  cnt AS (SELECT posts.rk, posts.personId, ht.dst AS tag, count(*) AS n
+          FROM posts JOIN {HAS_TAG:Post:Tag} ht ON ht.src = posts.post GROUP BY ALL),
+  best AS (SELECT *, row_number() OVER (PARTITION BY rk ORDER BY n DESC, tag) AS r FROM cnt)
+SELECT best.personId, tg.name AS tagName FROM best JOIN {Tag} tg ON tg.id = best.tag
+WHERE r = 1 ORDER BY rk
+"""
+count = 5

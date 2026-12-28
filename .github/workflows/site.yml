@@ -1,0 +1,60 @@
+# Static results site -> GitHub Pages. Pages are generated from results/published (committed
+# JSON, `lb4j-bench publish`) and site/templates; plots are rendered with gnuplot here.
+# Repository settings: Pages -> Source = "GitHub Actions".
+name: site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "results/published/**"
+      - "site/**"
+      - "queries/**"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install gnuplot
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gnuplot-nox
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - id: pages
+        uses: actions/configure-pages@v6
+      - name: Generate pages and plots
+        run: uv run site/build.py # PEP 723 script: only jinja2, not the benchmark package
+      - name: Build site
+        working-directory: site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+          BASE_URL: ${{ steps.pages.outputs.base_path }}/
+        run: npm ci --no-audit --no-fund && npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/build
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

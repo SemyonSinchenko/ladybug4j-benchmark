@@ -1,0 +1,2 @@
+dataset = "snb"
+title = "1-hop fan-out from every Person to all of its Messages (count + sum of a far-end property)"

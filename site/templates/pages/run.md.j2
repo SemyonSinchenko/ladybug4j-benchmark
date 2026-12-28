@@ -1,0 +1,81 @@
+---
+title: {{ run.title }}
+sidebar_position: {{ pos }}
+---
+
+# {{ run.title }}
+
+{% with ldbc_link="../../setup/#relation-to-ldbc" %}{% include "_ldbc_short.md.j2" %}{% endwith %}
+
+{{ run.about }}
+
+- Published data: `results/published/{{ run.name }}/` (from run `{{ run.meta.run_id }}`), profile `{{ run.meta.profile }}`.
+- Suite: {{ run.meta.suite.rounds }} measured rounds, timeout {{ run.meta.suite.timeout_s | int }} s per execution, page cache {{ "dropped" if run.meta.suite.drop_caches else "kept" }} before each engine.
+{% if run.meta.merged_from %}
+- Merged from {% for k in run.meta.merged_from %}`{{ k }}` ({{ run.meta.merged_from[k].engines | join(", ") }}){{ "; " if not loop.last }}{% endfor %}. An engine's results come from the first listed run that has them; all used the same parameter bindings.
+{% endif %}
+
+| engine | version |
+|---|---|
+{% for e in rengines %}
+| `{{ e }}` | {{ run.meta.engine_versions.get(e, "") | esc }} |
+{% endfor %}
+
+{% include "_legend.md.j2" %}
+
+{% for ds in datasets %}
+## {{ ds.dataset }}
+
+![Outcomes, {{ ds.dataset }}]({{ ds.coverage }})
+
+{% for g in ds.groups %}
+### {{ g.group }}
+
+{{ groups_about.get(g.group, "") }}
+
+{% for img in g.plots %}
+![{{ ds.dataset }} {{ g.group }} latency]({{ img }})
+
+{% endfor %}
+
+| query |{% for e in rengines %} {{ e }} |{% endfor %}
+
+|---|{% for e in rengines %}---:|{% endfor %}
+
+{% for q in g.queries %}
+| {{ q }} |{% for e in rengines %} {{ g.rows[(q, e)] | cell }} |{% endfor %}
+
+{% endfor %}
+| **speedup** |{% for e in rengines %} {{ g.speedups.get(e, {}).get("geomean") | x(g.speedups.get(e, {}).get("n")) if g.speedups.get(e, {}).get("n") else "–" }} |{% endfor %}
+
+
+<details>
+<summary>Queries</summary>
+
+{% for q in g.queries %}
+- `{{ q }}` — {{ run.meta.queries.get(g.group ~ "/" ~ q, "") | esc }}
+{% endfor %}
+
+</details>
+
+{% endfor %}
+### First execution vs warm ({{ ds.dataset }})
+
+![Cold vs warm, {{ ds.dataset }}]({{ ds.coldwarm }})
+
+The first execution of each binding (warm-up round 0, in a fresh process after a page-cache drop) divided by the warm median. JIT compilation, plan caches, lazy loading and the OS page cache all show up here.
+
+{% if ds.problems %}
+<details>
+<summary>Failures and wrong results ({{ ds.problems | length }})</summary>
+
+| engine | query | outcome | detail |
+|---|---|---|---|
+{% for p in ds.problems %}
+| {{ p.engine }} | {{ p.group }}/{{ p.query }} | {{ p.status | esc }} | {{ (p.message or p.validation)[:220] | esc }} |
+{% endfor %}
+
+</details>
+{% endif %}
+
+{% endfor %}

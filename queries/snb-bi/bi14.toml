@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 14: International dialog"
+
+[params]
+sql = "SELECT * FROM {params:bi-14a} LIMIT 5"
+count = 5

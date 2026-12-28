@@ -1,0 +1,2 @@
+dataset = "snb"
+title = "KNOWS 2-paths with an equality join across the endpoints (a.browserUsed = c.browserUsed, a <> c)"

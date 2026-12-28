@@ -1,0 +1,5 @@
+dataset = "lsqb"
+title = "Triangle of friends in one country"
+
+[validate]
+expected = "lsqb"

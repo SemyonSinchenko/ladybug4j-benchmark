@@ -1,0 +1,29 @@
+{# Clustered bars anchored at 1x on a log axis: bars rise for >1, hang for <1. #}
+{% include "_style.gp.j2" %}
+set title "{{ title }}"
+set ylabel "{{ ylabel }}"
+set logscale y
+set yrange [{{ ymin }}:{{ ymax }}]
+set format y "%g×"
+set xrange [-0.6:{{ cats | length - 0.4 }}]
+set xtics ({% for c in cats %}"{{ c }}" {{ loop.index0 }}{{ ", " if not loop.last }}{% endfor %}) scale 0{% if rotate %} rotate by -35 left{% endif %}
+
+set key outside bottom center horizontal maxcols 4 width 2
+set arrow from first -0.6, first 1 to first {{ cats | length - 0.4 }}, first 1 nohead lc rgb "#191919" lw 1 front
+{% for s in series %}
+{% if s.points %}
+$s{{ loop.index }} << EOD
+{% for p in s.points %}
+{{ p | join(" ") }}
+{% endfor %}
+EOD
+{% endif %}
+{% endfor %}
+plot \
+{% for s in series %}
+{% if s.points %}
+  $s{{ loop.index }} using 1:5:2:3:4:5 with boxxyerror fc rgb "{{ s.color }}" fs solid 1.0 border lc rgb "#ffffff" title "{{ s.name }}"{{ ", \\" if not loop.last }}
+{% else %}
+  keyentry with boxes fc rgb "{{ s.color }}" fs solid 1.0 title "{{ s.name }} (no data)"{{ ", \\" if not loop.last }}
+{% endif %}
+{% endfor %}

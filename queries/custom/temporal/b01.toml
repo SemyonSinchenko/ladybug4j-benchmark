@@ -1,0 +1,12 @@
+dataset = "temporal"
+title = "Relay pairs: second hop within 6 h after the first, forwarding 90.9..100% of the amount"
+# Ladybug4j temporal workload: b01_relay_pair.cypher (commit ca320f4). See README.md.
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"
+lance-csr = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2), as AML systems do; the dataset is not loaded into this engine"

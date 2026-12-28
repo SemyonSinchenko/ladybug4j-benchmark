@@ -1,0 +1,11 @@
+dataset = "snb"
+title = "Point lookup Person, KNOWS (edge date filter) -> friend's Posts -> Tags; top 10 tags"
+
+[params]
+# 5 Persons with KNOWS degree 40..60 (lowest ids); KNOWS edges created before a fixed date
+sql = """
+SELECT p AS personId, TIMESTAMP '2011-07-01 00:00:00' AS knownBefore FROM (
+  SELECT src AS p FROM {KNOWS:Person:Person} UNION ALL SELECT dst FROM {KNOWS:Person:Person}
+) GROUP BY p HAVING count(*) BETWEEN 40 AND 60 ORDER BY p LIMIT 5
+"""
+count = 5

@@ -21,7 +21,7 @@ class Ladybug(Engine):
         self.conn = ladybug.Connection(self.db)
 
     def run(self, query: str, params: Mapping[str, Any]) -> pa.Table:
-        return self.conn.execute(query, dict(params)).get_as_arrow()
+        return self.conn.execute(query, params).get_as_arrow()
 
     def close(self) -> None:
         self.conn.close()

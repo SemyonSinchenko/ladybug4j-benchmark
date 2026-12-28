@@ -1,0 +1,7 @@
+dataset = "finbench"
+title = "Complex read 5: exact account transfer trace"
+
+[params]
+# official FinBench SF0.1 parameters, first rows in file order; epoch millis -> naive UTC timestamp
+sql = "SELECT column0::BIGINT AS id, make_timestamp(column1::BIGINT * 1000) AS startTime, make_timestamp(column2::BIGINT * 1000) AS endTime FROM {params:complex_5}"
+count = 5

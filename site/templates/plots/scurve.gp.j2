@@ -1,0 +1,23 @@
+{# Each engine's per-query speedups vs the baseline, sorted ascending; x = share of its comparable queries. #}
+{% include "_style.gp.j2" %}
+set title "{{ title }}"
+set ylabel "speedup (×, log scale)"
+set xlabel "share of the engine's comparable queries (%)"
+set logscale y
+set yrange [{{ ymin }}:{{ ymax }}]
+set format y "%g×"
+set xrange [0:100]
+set grid xtics ytics lc rgb "#ebebeb"
+set key outside right top vertical
+set arrow from graph 0, first 1 to graph 1, first 1 nohead lc rgb "#191919" lw 1 back
+{% for s in series %}
+$c{{ loop.index }} << EOD
+{% for p in s.points %}
+{{ p | join(" ") }}
+{% endfor %}
+EOD
+{% endfor %}
+plot \
+{% for s in series %}
+  $c{{ loop.index }} using 1:2 with lines lw 2 lc rgb "{{ s.color }}" title "{{ s.name }} (n={{ s.n }})"{{ ", \\" if not loop.last }}
+{% endfor %}

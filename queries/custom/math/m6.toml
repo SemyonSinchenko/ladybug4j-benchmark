@@ -1,0 +1,7 @@
+dataset = "finbench"
+title = "DECIMAL(18,2) arithmetic: 2-hop TRANSFER chains whose second amount is within 80..100% of the first (exact)"
+# No default .cypher: Cypher has no DECIMAL. Only ladybug and duckpgq implement it; the
+# reference is set explicitly below. See NOTES.md.
+
+[validate]
+reference = "ladybug"

@@ -1,0 +1,9 @@
+dataset = "snb"
+title = "Interest-tag matches per (Person, Comment) joined with friends' likes of that Comment"
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+# Working set: join of an aggregate T(a, m) = #interest tags of a on Comment m with the raw
+# (a, m) rows "a friend of a liked m", carrying Comment.length. Neither side is a base table,
+# so the join build side cannot be avoided.
+#   SF0.1: T = 3.5 M groups, friend-like rows = 2.7 M; DuckDB needs 128-256 MB without spilling.
+#   SF1 (interests 6x, Comments per Tag 12.6x, likes 16x): T ~ 200-250 M groups, friend-like
+#   rows ~ 60-90 M: several GB on either side. Result: 1 row.

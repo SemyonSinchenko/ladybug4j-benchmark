@@ -1,0 +1,2 @@
+# Ladybug, embedded. Published wheel `ladybug`.
+[database]                               # passed to ladybug.Database(...)

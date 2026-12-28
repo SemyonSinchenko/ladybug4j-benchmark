@@ -1,0 +1,7 @@
+dataset = "finbench"
+title = "Simple read 2: transfer-ins and transfer-outs"
+
+[params]
+# no official parameters for simple reads: accounts with the most transfers (in + out); window = year 2021
+sql = "SELECT id, TIMESTAMP '2021-01-01 00:00:00' AS startTime, TIMESTAMP '2022-01-01 00:00:00' AS endTime FROM (SELECT id, count(*) AS c FROM (SELECT src AS id FROM {TRANSFER:Account:Account} UNION ALL SELECT dst FROM {TRANSFER:Account:Account}) GROUP BY id) ORDER BY c DESC, id"
+count = 5

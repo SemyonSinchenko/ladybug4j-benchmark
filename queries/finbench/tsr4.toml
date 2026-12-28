@@ -1,0 +1,7 @@
+dataset = "finbench"
+title = "Simple read 4: account transfer-outs over threshold"
+
+[params]
+# no official parameters for simple reads: accounts with the most transfer-outs; window = year 2021; threshold ~ median amount
+sql = "SELECT id, 5000000.0::DOUBLE AS threshold, TIMESTAMP '2021-01-01 00:00:00' AS startTime, TIMESTAMP '2022-01-01 00:00:00' AS endTime FROM (SELECT src AS id, count(*) AS c FROM {TRANSFER:Account:Account} GROUP BY src) ORDER BY c DESC, id"
+count = 5

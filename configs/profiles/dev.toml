@@ -1,0 +1,18 @@
+# Small dev box / container (no systemd): tiny budgets, no limits.
+limits = "none"
+
+[neo4j-community.neo4j_conf]
+"server.memory.heap.initial_size" = "2g"
+"server.memory.heap.max_size" = "2g"
+"server.memory.pagecache.size" = "2g"
+
+[ladybug.database]
+buffer_pool_size = 4294967296             # 4 GiB
+max_num_threads = 8
+
+[duckpgq.settings]
+memory_limit = "4GiB"
+threads = 8
+
+[lance-csr.engine]
+target_partitions = 8

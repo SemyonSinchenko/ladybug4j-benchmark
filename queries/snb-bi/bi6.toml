@@ -1,0 +1,6 @@
+dataset = "snb"
+title = "BI 6: Most authoritative users on a given topic"
+
+[params]
+sql = "SELECT * FROM {params:bi-6} LIMIT 5"
+count = 5

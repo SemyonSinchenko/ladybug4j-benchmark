@@ -1,0 +1,18 @@
+dataset = "snb"
+title = "All 2-hop KNOWS paths sorted by both end Persons' last names, middle page"
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+# Working set: full sort (key: 2 short strings + 3 ids) of every 2-hop KNOWS path, a <> c;
+# SKIP = half the row count (from [params]), so a top-k heap cannot shortcut it.
+#   SF0.1: 1.6 M rows; DuckDB needs 128-192 MB without spilling.
+#   SF1: ~40-50 M rows x ~70 B ~ 3-4 GB. Result: 10 rows.
+
+[params]
+# skip = half of the 2-hop path count (a <> c) = sum_b deg(b) * (deg(b) - 1) / 2
+sql = """
+SELECT (sum(d * (d - 1)) // 2)::BIGINT AS skip FROM (
+  SELECT p, count(*) AS d FROM (
+    SELECT src AS p FROM {KNOWS:Person:Person} UNION ALL SELECT dst FROM {KNOWS:Person:Person}
+  ) GROUP BY p
+)
+"""
+count = 1

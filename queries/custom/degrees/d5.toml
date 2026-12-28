@@ -1,0 +1,2 @@
+dataset = "snb"
+title = "Top 10 Persons by combined in-degree (HAS_CREATOR) + out-degree (LIKES), zero degrees kept"
