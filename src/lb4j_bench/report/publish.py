@@ -4,7 +4,8 @@
                     configs, datasets, query titles, sources of a merged run
     <dataset>.json  one row per (engine, group, query): status, validation, latency stats
                     (median, p10, p90, min, max, every measured round, cold), and the
-                    per-group geometric-mean speedups vs the baseline
+                    per-group geometric-mean speedups vs the baseline (plus geomean_t / n_t
+                    when timeouts counted as the time limit add queries)
 
 Everything is computed by report/aggregate.py (the same numbers as the markdown reports);
 the site builder (site/build.py) only formats and plots. Raw outputs stay in results/raw.
@@ -23,7 +24,7 @@ from lb4j_bench.report.aggregate import BASELINE, speedup, summarize
 
 _ROW_KEYS = (
     "engine", "group", "query", "status", "validation", "median_ms", "p10_ms", "p90_ms",
-    "min_ms", "max_ms", "rounds_ms", "cold_ms", "warmup_execs", "message",
+    "min_ms", "max_ms", "rounds_ms", "cold_ms", "warmup_execs", "message", "timeout_s",
 )  # fmt: skip
 
 
@@ -88,6 +89,9 @@ def publish(raw: Path, queries_root: Path, run_id: str, out_root: Path, name: st
             for e in engines:
                 x, n = speedup(idx, d, g, qs, e)
                 speedups[g][e] = {"geomean": _r(x), "n": n}
+                xt, nt = speedup(idx, d, g, qs, e, count_timeouts=True)
+                if xt and nt > n:  # timeouts counted as the time limit (a footnote on the site)
+                    speedups[g][e] |= {"geomean_t": _r(xt), "n_t": nt}
         doc = {
             "dataset": d,
             "speedups": speedups,

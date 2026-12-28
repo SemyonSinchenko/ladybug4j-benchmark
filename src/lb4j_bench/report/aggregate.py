@@ -5,6 +5,8 @@ reported as median (p10-p90) over rounds. Validation compares every engine's
 first-round outputs with the reference engine (default neo4j-community, the
 official-implementation baseline) or, for LSQB, with LSQB's expected counts.
 Geometric means vs the baseline only use queries where both engines are ok AND valid.
+A second geomean (`count_timeouts=True`) also counts a timeout as the time limit (300 s by
+default) -- a lower bound on that engine's time; it is reported next to the first one.
 """
 
 from __future__ import annotations
@@ -134,6 +136,7 @@ def summarize(run_dir: Path, queries_root: Path) -> list[dict[str, Any]]:
                 "warmup_execs": st.get("warmup", 0),
                 "cold_ms": cold[k] / 1e6 if k in cold else None,
                 "message": st.get("message", ""),
+                "timeout_s": st.get("timeout_s") if st["status"] == "timeout" else None,
             }
         )
     return rows
@@ -152,15 +155,44 @@ def comparable(a: dict[str, Any] | None, b: dict[str, Any] | None) -> bool:
     )
 
 
+def latency_or_limit(r: dict[str, Any] | None) -> float | None:
+    """Median ms of a valid result, the time limit (ms) of a timeout, else None."""
+    if not r:
+        return None
+    if r["status"] == "timeout":
+        return r["timeout_s"] * 1000 if r.get("timeout_s") else None
+    if r["status"] == "ok" and not r["validation"].startswith("mismatch"):
+        return r["median_ms"] or None
+    return None
+
+
+def ratio(a: dict[str, Any] | None, b: dict[str, Any] | None, count_timeouts: bool) -> float | None:
+    """Speedup b/a of one query, or None if the pair is not counted.
+
+    Default: both ok and valid (`comparable`). With `count_timeouts`, a timeout also counts
+    as the time limit, unless both timed out (nothing to compare)."""
+    if not count_timeouts:
+        return b["median_ms"] / a["median_ms"] if comparable(a, b) else None  # type: ignore[index]
+    ta, tb = latency_or_limit(a), latency_or_limit(b)
+    if ta and tb and not (a["status"] == b["status"] == "timeout"):  # type: ignore[index]
+        return tb / ta
+    return None
+
+
 def speedup(
-    idx: dict[tuple, dict[str, Any]], dataset: str, group: str, queries: list[str], engine: str
+    idx: dict[tuple, dict[str, Any]],
+    dataset: str,
+    group: str,
+    queries: list[str],
+    engine: str,
+    count_timeouts: bool = False,
 ) -> tuple[float | None, int]:
-    """Geometric mean of baseline/engine median latency over comparable queries, and n."""
+    """Geometric mean of baseline/engine median latency over counted queries, and n."""
     ratios = []
     for q in queries:
         a, b = idx.get((dataset, engine, group, q)), idx.get((dataset, BASELINE, group, q))
-        if comparable(a, b):
-            ratios.append(b["median_ms"] / a["median_ms"])
+        if (x := ratio(a, b, count_timeouts)) is not None:
+            ratios.append(x)
     if not ratios:
         return None, 0
     return math.exp(statistics.fmean(map(math.log, ratios))), len(ratios)
@@ -235,11 +267,17 @@ def write_report(
             for q in qs:
                 cells = [_fmt(idx[(d, e, g, q)]) if (d, e, g, q) in idx else "" for e in engines]
                 lines.append(f"| {q} | " + " | ".join(cells) + " |")
-            gm = []
+            gm, notes = [], []
             for e in engines:
                 x, n = speedup(idx, d, g, qs, e)
-                gm.append(f"{x:.2f}× ({n})" if x else "–")
+                xt, nt = speedup(idx, d, g, qs, e, count_timeouts=True)
+                star = "*" if xt and nt > n else ""
+                gm.append(f"{x:.2f}×{star} ({n})" if x else f"–{star}")
+                if star:
+                    notes.append(f"{e} {xt:.2f}× ({nt})")
             lines += [f"| **speedup vs {BASELINE}** (geomean, n) | " + " | ".join(gm) + " |", ""]
+            if notes:
+                lines += ["\\* Counting timeouts as the time limit: " + "; ".join(notes) + ".", ""]
     problems = [
         r
         for r in rows

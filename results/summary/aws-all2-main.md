@@ -278,7 +278,9 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | p6 | 17.40s | 15.6 | 10.9 | 206.8 | 251.05s | 253.88s | 5.4 | 4.9 | 4.7 |
 | p7 | 17.32s | 5.8 | 9.8 | 186.8 | 243.11s | 245.16s | 2.3 | 2.0 | 2.2 |
 | p8 | 17.34s | 4.4 | 9.5 | 180.3 | 240.98s | 244.34s | 2.0 | 1.8 | 1.8 |
-| **speedup vs neo4j-community** (geomean, n) | 1.00× (8) | 256.15× (8) | 378.37× (8) | 67.89× (8) | 1.38× (7) | 1.40× (7) | 797.14× (8) | 855.35× (8) | 837.09× (8) |
+| **speedup vs neo4j-community** (geomean, n) | 1.00× (8) | 256.15× (8) | 378.37× (8) | 67.89× (8) | 1.38×* (7) | 1.40×* (7) | 797.14× (8) | 855.35× (8) | 837.09× (8) |
+
+\* Counting timeouts as the time limit: relate 0.94× (8); relate-bolt 0.95× (8).
 
 ## snb-sf1 — custom/strings
 
@@ -290,7 +292,9 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | s4 | 40.2 | 3.9 | 11.7 | 10.6 | 6.72s | 6.78s | 10.6 | 11.9 | 17.2 |
 | s5 | 463.1 | ~~42.8~~ ✗ | 9.0 | 71.8 | 1.27s | 1.32s | ~~30.4~~ ✗ | ~~28.8~~ ✗ | ~~27.7~~ ✗ |
 | s6 | 82.8 | 9.1 | 8.0 | error | 878.2 | 852.0 | 13.3 | 15.1 | 15.0 |
-| **speedup vs neo4j-community** (geomean, n) | 1.00× (6) | 20.11× (5) | 33.87× (6) | 3.59× (3) | 0.33× (5) | 0.32× (5) | 12.88× (5) | 11.90× (5) | 11.08× (5) |
+| **speedup vs neo4j-community** (geomean, n) | 1.00× (6) | 20.11× (5) | 33.87× (6) | 3.59× (3) | 0.33×* (5) | 0.32×* (5) | 12.88× (5) | 11.90× (5) | 11.08× (5) |
+
+\* Counting timeouts as the time limit: relate 0.19× (6); relate-bolt 0.19× (6).
 
 ## snb-sf1 — custom/triangles
 

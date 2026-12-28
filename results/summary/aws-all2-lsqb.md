@@ -37,7 +37,9 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | q7 | 9.67s | 1.08s | 138.4 | error | 101.6 | 113.7 | 1.03s | 1.07s | 1.07s |
 | q8 | 13.16s | 1.91s | 324.8 | 789.2 | 1.22s | 1.25s | 1.03s | 1.07s | 1.05s |
 | q9 | 61.22s | 124.8 | timeout | 57.29s | 1.54s | 1.54s | 27.0 | 27.2 | 27.0 |
-| **speedup vs neo4j-community** (geomean, n) | 1.00× (9) | 18.21× (9) | 73.88× (8) | 3.83× (7) | 29.51× (9) | 27.94× (9) | 43.65× (9) | 45.31× (9) | 45.40× (9) |
+| **speedup vs neo4j-community** (geomean, n) | 1.00× (9) | 18.21× (9) | 73.88×* (8) | 3.83×* (7) | 29.51× (9) | 27.94× (9) | 43.65× (9) | 45.31× (9) | 45.40× (9) |
+
+\* Counting timeouts as the time limit: duckpgq 38.39× (9); lance-csr 2.20× (8).
 
 ## Failures and mismatches
 

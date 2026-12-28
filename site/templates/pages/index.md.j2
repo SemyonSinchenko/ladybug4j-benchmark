@@ -26,6 +26,10 @@ An opinionated benchmark of {{ n_engines }} graph query engines ({% for p, ms in
 LDBC LSQB, SNB Interactive (IC + IS), SNB BI and FinBench (reads) at SF {{ sf }} on LDBC's generated data, on one [cloud instance](./instance/). The LDBC queries are ported to each engine's dialect and run with 5 parameter bindings each; results are checked against {{ baseline }} (LSQB: against its published expected counts). Each cell is the geometric mean of `{{ baseline }} / engine` over the group's comparable queries. These are not audited LDBC results (see the notice above).
 
 ![LDBC-derived groups, SF {{ sf }}]({{ heatmap_ldbc }})
+{% if note_ldbc %}
+
+{{ note_ldbc }}
+{% endif %}
 
 ### Custom
 
@@ -36,12 +40,20 @@ Groups that each stress one engine feature, with the same protocol and reference
 {{ expr_groups | map("replace", "custom/", "") | join(", ") }}: row-level computation that any query engine needs (string functions and regex, double and DECIMAL arithmetic, deep boolean predicates), evaluated on rows produced by small graph patterns over LDBC SNB / FinBench data at SF {{ sf }}.
 
 ![Expression groups, SF {{ sf }}]({{ heatmap_expr }})
+{% if note_expr %}
+
+{{ note_expr }}
+{% endif %}
 
 #### Graph-specific
 
 {{ graph_groups | map("replace", "custom/", "") | join(", ") }}: traversal-shaped work (fan-out, single-node expansion, triangles, degree and 2-hop counting, non-factorizable predicates across a pattern, very selective filters inside traversals) on LDBC SNB data at SF {{ sf }}.
 
 ![Graph-specific groups, SF {{ sf }}]({{ heatmap_graph }})
+{% if note_graph %}
+
+{{ note_graph }}
+{% endif %}
 {% if temporal %}
 
 #### Temporal / AML
@@ -49,4 +61,8 @@ Groups that each stress one engine feature, with the same protocol and reference
 Runs on its own generated transaction graph ({{ temporal.dataset }}: 10M transfers, amounts stored as DECIMAL(18,2)): time windows, risk scores, exact DECIMAL arithmetic and time-respecting paths of 2..4 hops, each with a control twin without its time predicate. {{ baseline }} and the other engines without a DECIMAL type do not load it, so the reference and the 1× column is `{{ temporal.baseline }}`; rows are query families. Per-query numbers and the 1M-transfer scale are on the [temporal run page](./runs/{{ temporal.run }}/).
 
 ![Temporal / AML, {{ temporal.dataset }}]({{ temporal.heatmap }})
+{% if temporal.note %}
+
+{{ temporal.note }}
+{% endif %}
 {% endif %}

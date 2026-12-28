@@ -9,7 +9,7 @@ sidebar_position: {{ pos }}
 
 Engines: {% for e in show %}`{{ e }}`{{ ", " if not loop.last }}{% endfor %}. Other views: {{ [("all", "all engines"), ("embedded", "embedded engines"), ("bolt", "Bolt servers")] | rejectattr(0, "equalto", slug) | map("view_link") | join(", ") }}.
 
-Each number is a **geometric mean over the queries of one group** of `median latency({{ baseline }}) / median latency(engine)`: above 1× the engine is faster than {{ baseline }}. A query counts only if both engines finished it and neither returned a wrong result, so `(n)` differs between engines — read the speedups together with the outcome plot below each scale factor. Latency includes the full result as an Arrow table in the client (Bolt servers: over loopback through the same native client).
+Each number is a **geometric mean over the queries of one group** of `median latency({{ baseline }}) / median latency(engine)`: above 1× the engine is faster than {{ baseline }}. A query counts only if both engines finished it and neither returned a wrong result, so `(n)` differs between engines — read the speedups together with the outcome plot below each scale factor. A <sup>*</sup> marks a group where the engine or {{ baseline }} timed out; the footnote under the table gives the geometric mean with each timeout counted as the {{ limit_s | int }} s limit instead. Latency includes the full result as an Arrow table in the client (Bolt servers: over loopback through the same native client).
 
 {% for sec in sections %}
 ## Scale factor {{ sec.sf }}
@@ -23,9 +23,14 @@ Each number is a **geometric mean over the queries of one group** of `median lat
 |---|{% for e in show %}---:|{% endfor %}
 
 {% for g in sec.groups + sec.spill_groups %}
-| {{ g }} |{% for e in show %} {{ sec.cell[(g, e)][0] | x(sec.cell[(g, e)][1]) if sec.cell[(g, e)][1] else "–" }} |{% endfor %}
+| {{ g }} |{% for e in show %} {{ sec.cell[(g, e)] | xs }} |{% endfor %}
 
 {% endfor %}
+
+{% if sec.note %}
+{{ sec.note }}
+
+{% endif %}
 
 {% if sec.spill_groups %}
 Spill groups run under a memory limit below the working set ([Instance](../../instance/)); a speedup there only compares engines that finished.

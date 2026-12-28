@@ -170,7 +170,10 @@ Relate's default 30 s statement budget is replaced by suite timeout + 5 s.
 - `report/publish.py` -> `results/published/<name>/{run.json,<dataset>.json}` (committed,
   each file well under the 1 MB hook): per-row stats incl. every round, and per-group
   speedups computed by `aggregate.speedup` (the one geomean rule; `site/build.py` keeps a
-  copy of `comparable` for the per-query S-curves — keep them in sync).
+  copies of `comparable` / `ratio` for the S-curves and the temporal home heatmap — keep
+  them in sync). Timeouts are left out of the main geomean; `geomean_t` / `n_t` (published
+  only when they add queries) count a timeout as the time limit and appear as a `*` cell
+  marker plus a footnote (report tables, heatmaps, run pages).
 - `site/build.py` is a PEP 723 script (jinja2 only) so CI never builds the Rust client.
   Pages are CommonMark (`markdown.format: md`): escape `<`, `|` in cells (`esc` filter).
 - Engine colors in `site/site.toml` are order-validated (dataviz validator, adjacent pairs)

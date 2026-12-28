@@ -46,8 +46,12 @@ sidebar_position: {{ pos }}
 | {{ q }} |{% for e in rengines %} {{ g.rows[(q, e)] | cell }} |{% endfor %}
 
 {% endfor %}
-| **speedup** |{% for e in rengines %} {{ g.speedups.get(e, {}).get("geomean") | x(g.speedups.get(e, {}).get("n")) if g.speedups.get(e, {}).get("n") else "–" }} |{% endfor %}
+| **speedup** |{% for e in rengines %} {{ g.speedups.get(e) | xs }} |{% endfor %}
 
+{% if g.note %}
+
+{{ g.note }}
+{% endif %}
 
 <details>
 <summary>Queries</summary>

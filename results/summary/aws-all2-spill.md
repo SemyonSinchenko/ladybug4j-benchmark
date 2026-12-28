@@ -47,7 +47,9 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | a1 | 64.55s | error | 13.52s | oom | n/s | timeout | timeout | timeout |
 | a2 | error | error | 90.92s ? | oom | n/s | timeout | timeout | timeout |
-| **speedup vs neo4j-community** (geomean, n) | 1.00× (1) | – | 4.78× (1) | – | – | – | – | – |
+| **speedup vs neo4j-community** (geomean, n) | 1.00× (1) | – | 4.78× (1) | – | – | –* | –* | –* |
+
+\* Counting timeouts as the time limit: ladybug4j 0.22× (1); ladybug4j-eager 0.22× (1); ladybug4j-bolt 0.22× (1).
 
 ## snb-sf1 — spill/join
 
@@ -55,7 +57,9 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | j1 | timeout | error | 118.24s ? | oom | n/s | error | error | error |
 | j2 | error | error | 134.62s ? | oom | n/s | error | error | oom |
-| **speedup vs neo4j-community** (geomean, n) | – | – | – | – | – | – | – | – |
+| **speedup vs neo4j-community** (geomean, n) | – | – | –* | – | – | – | – | – |
+
+\* Counting timeouts as the time limit: duckpgq 2.54× (1).
 
 ## snb-sf1 — spill/planner
 
