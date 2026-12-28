@@ -108,13 +108,13 @@ def summarize(run_dir: Path, queries_root: Path) -> list[dict[str, Any]]:
     }
     valid = validate_run(run_dir, queries_root)
     rounds: dict[tuple, dict[int, list[int]]] = defaultdict(lambda: defaultdict(list))
-    cold: dict[tuple, int] = {}
+    cold: dict[tuple, list[int]] = defaultdict(list)  # first execution of each binding
     for ev in events:
         k = (ev["dataset"], ev["engine"], ev["group"], ev["query"])
         if ev["phase"] == "measure":
             rounds[k][ev["round"]].append(ev["wall_ns"])
         elif ev["round"] == 0:
-            cold[k] = cold.get(k, 0) + ev["wall_ns"]
+            cold[k].append(ev["wall_ns"])
     rows = []
     for k, st in status.items():
         per_round = [statistics.fmean(v) / 1e6 for v in rounds[k].values()] if k in rounds else []
@@ -134,7 +134,8 @@ def summarize(run_dir: Path, queries_root: Path) -> list[dict[str, Any]]:
                 "max_ms": max(per_round) if per_round else None,
                 "rounds": len(per_round),
                 "warmup_execs": st.get("warmup", 0),
-                "cold_ms": cold[k] / 1e6 if k in cold else None,
+                # mean over bindings, like a measured round (not their sum)
+                "cold_ms": statistics.fmean(cold[k]) / 1e6 if cold.get(k) else None,
                 "message": st.get("message", ""),
                 "timeout_s": st.get("timeout_s") if st["status"] == "timeout" else None,
             }

@@ -1,0 +1,18 @@
+dataset = "snb"
+title = "2 hops KNOWS from 1000 Persons (paths and distinct Persons reached)"
+
+[params]
+# 1000 Persons with at least one KNOWS edge, a fixed pseudo-random sample per binding
+# (rank (r * 7919 + k * 104729) mod 1000003 over the dense id rank r; binding k = 0..4)
+sql = """
+WITH p AS (
+  SELECT p AS id, row_number() OVER (ORDER BY p) AS r FROM (
+    SELECT src AS p FROM {KNOWS:Person:Person} UNION SELECT dst FROM {KNOWS:Person:Person}
+  )
+)
+SELECT list(id ORDER BY id) AS personIds FROM (
+  SELECT k, id, row_number() OVER (PARTITION BY k ORDER BY (r * 7919 + k * 104729) % 1000003, id) AS rn
+  FROM p, range(5) AS t(k)
+) WHERE rn <= 1000 GROUP BY k ORDER BY k
+"""
+count = 5

@@ -47,7 +47,7 @@ Groups that each stress one engine feature, with the same protocol and reference
 
 #### Graph-specific
 
-{{ graph_groups | map("replace", "custom/", "") | join(", ") }}: traversal-shaped work (fan-out, single-node expansion, triangles, degree and 2-hop counting, non-factorizable predicates across a pattern, very selective filters inside traversals) on LDBC SNB data at SF {{ sf }}.
+{{ graph_groups | map("replace", "custom/", "") | join(", ") }}: traversal-shaped work (fan-out, single-node expansion, very selective filters inside traversals, non-factorizable predicates across a pattern, triangles and larger cycles, degree and 2-hop counting, expansion from a growing set of start nodes, and path counts and aggregates a factorized engine computes without enumerating paths) on LDBC SNB data at SF {{ sf }}.
 
 ![Graph-specific groups, SF {{ sf }}]({{ heatmap_graph }})
 {% if note_graph %}

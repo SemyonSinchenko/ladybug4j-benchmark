@@ -40,6 +40,11 @@ Results are always reported **per group**, never only as a single total.
      and edges inside traversals
    - `triangles` — pure triangle counting
    - `degrees` — degree-like queries, 2-hop neighborhood counting
+   - `cycles` — cyclic patterns beyond triangles: 4-cycles, rhombi, 4-cliques,
+     two Persons with two common interest Tags
+   - `frontier` — 2-hop expansion from 1, 10, 100 and 1000 start Persons
+   - `factorization` — factorization challenge: 3- and 4-hop path counts, `a <> c`,
+     sum/avg over paths, GROUP BY the start (a) or middle (b) node, a 3-star
    - `temporal` — data-heavy temporal / AML workload (time windows, risk
      scores, exact DECIMAL amounts, time-respecting paths of 2..4 hops), each
      query paired with a control without its time predicate; runs on its own

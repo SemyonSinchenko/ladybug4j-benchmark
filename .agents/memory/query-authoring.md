@@ -17,6 +17,10 @@ count = 5
 # column names of the SQL result = Cypher $parameter names (and duckdb $names)
 ```
 Bindings: 5 per query (deterministic: ORDER BY a key, never random()).
+Seed samples of Persons (custom/frontier, cycles, factorization): one `list<int64>`
+parameter `$personIds` (Cypher `a.id IN $personIds`, duckpgq `list_contains($personIds, a.id)`),
+pseudo-random but reproducible: rank `(r * 7919 + k * 104729) % 1000003` over the dense id rank.
+Size heavy patterns against Neo4j at SF1 first (global 4-cycles took it 242 s of the 300 s limit).
 
 ## Schemas (see data/canonical/<dataset>/schema.json)
 - Node tables are concrete labels; `id` int64 is the key. Abstract labels

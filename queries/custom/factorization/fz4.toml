@@ -1,0 +1,2 @@
+dataset = "snb"
+title = "Friends' Posts: count, sum and avg of Post length over Person-KNOWS-Person<-Post paths"
