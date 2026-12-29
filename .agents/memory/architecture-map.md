@@ -36,6 +36,8 @@ src/lb4j_bench/
   harness/cli.py            `lb4j-bench data|setup|run|one|report|env`
   harness/orchestrator.py   datasets x engines x queries; timeouts; worker restarts
   harness/worker.py         one engine per process; warm-up + measured rounds; JSONL events
+  harness/coldstart.py      queries with mode = "cold" (custom/open): fresh worker per round,
+                            timed import + open + first query; embedded engines only
   harness/{timing,warmup,params,validate,isolation,servers,setup,config,envinfo}.py
   report/aggregate.py       validation + per-group markdown/CSV
 queries/<group>/            lsqb, snb-bi, snb-interactive, finbench, custom/<10 groups>

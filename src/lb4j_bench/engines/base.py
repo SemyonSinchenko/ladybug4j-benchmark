@@ -49,7 +49,8 @@ class Engine(ABC):
 
     @abstractmethod
     def open(self, ctx: EngineContext) -> None:
-        """Connect / open the database. Not timed."""
+        """Connect / open the database. Not timed, except in cold-start queries
+        (mode = "cold", harness/coldstart.py), where import + open + first query is."""
 
     def prepare_params(self, params: Mapping[str, Any]) -> dict[str, Any]:
         """Convert parameters to what the engine expects. Called OUTSIDE the timed region."""

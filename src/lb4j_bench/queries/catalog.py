@@ -17,6 +17,9 @@ Metadata (TOML):
                                     # / {params:name} expand to read_parquet(...)
     count = 5                       # number of bindings (rows) to take
     static = [{ k = 1 }]            # alternative: literal bindings
+    mode = "cold"                   # optional: every round is a cold start in a fresh worker
+                                    # process (embedded engines only); the timed value is
+                                    # open + this query (harness/coldstart.py)
     [validate]
     expected = "lsqb"               # optional: check against LSQB expected counts
     unordered = true                # default true: compare as multisets of rows
@@ -46,6 +49,7 @@ class Query:
     timeout_s: float | None = None
     engines: tuple[str, ...] | None = None
     not_implemented: dict[str, str] = field(default_factory=dict)
+    mode: str = "run"  # "run" (warm worker) | "cold" (open + first query, fresh process)
 
     @property
     def key(self) -> str:
@@ -87,6 +91,7 @@ def load_catalog(root: Path) -> list[Query]:
                 timeout_s=d.get("timeout_s"),
                 engines=tuple(d["engines"]) if "engines" in d else None,
                 not_implemented=d.get("not_implemented", {}),
+                mode=d.get("mode", "run"),
             )
         )
     return out

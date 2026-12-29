@@ -1,0 +1,19 @@
+dataset = "snb"
+title = "Cold start: open the database in a fresh process, then count the friends of one Person (1 hop)"
+mode = "cold"
+# cold start is measured for the embedded engines only; Ladybug is the reference (1x)
+engines = ["ladybug", "duckpgq", "lance-csr", "relate", "ladybug4j", "ladybug4j-eager"]
+
+[validate]
+reference = "ladybug"
+
+[params]
+# the Person with the most KNOWS edges (the IS 1 rule, first binding only)
+sql = """
+WITH k AS (SELECT src AS a, dst AS b FROM {KNOWS:Person:Person}
+         UNION ALL SELECT dst, src FROM {KNOWS:Person:Person}),
+  top AS (SELECT a AS personId, row_number() OVER (ORDER BY count(*) DESC, a) AS rk
+          FROM k GROUP BY a)
+SELECT personId FROM top WHERE rk = 1
+"""
+count = 1

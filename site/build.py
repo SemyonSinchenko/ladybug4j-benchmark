@@ -721,6 +721,11 @@ def home_sections(
             base_e, scale = sec.get("baseline", baseline), sec["dataset"]
             ok = {x["engine"] for x in rows if x["status"] == "ok"}
             engines = [base_e] + [e for e in all_engines if e != base_e and e in ok]
+        elif sec.get("baseline"):  # same data, own reference (e.g. cold start: embedded only)
+            base_e = sec["baseline"]
+            groups = {r["group"] for r in sec["rows"]}
+            ok = {x["engine"] for x in rows if x["status"] == "ok" and x["group"] in groups}
+            engines = [base_e] + [e for e in all_engines if e != base_e and e in ok]
         idx = {(x["dataset"], x["engine"], x["group"], x["query"]): x for x in rows}
         labels, cellv, used, plain = [], {}, set(), {}  # plain: cells by label without latency
         for row in sec["rows"]:

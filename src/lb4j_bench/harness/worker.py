@@ -9,6 +9,10 @@ Protocol: JSON lines. stdin: tasks; stdout: events; engine logs go to stderr.
         -> {"event": "iter", phase, round, binding, wall_ns, rows}  (one per execution)
         -> {"event": "done"} | {"event": "error", message}
   task  {"op": "exit"}
+
+Cold start (init has "cold": {text, binding, save_dir?}): no tasks; the worker opens the
+engine, runs the query once and exits -> {"event": "cold", open_ns, query_ns, wall_ns, rows}
+| {"event": "error", message}. See harness/coldstart.py.
 """
 
 from __future__ import annotations
@@ -26,6 +30,7 @@ import pyarrow.parquet as pq
 
 from lb4j_bench.engines import registry
 from lb4j_bench.engines.base import Endpoint, EngineContext
+from lb4j_bench.harness import coldstart
 from lb4j_bench.harness.params import decode
 from lb4j_bench.harness.timing import timed_run
 from lb4j_bench.harness.warmup import WarmupPolicy
@@ -73,6 +78,22 @@ def run_task(engine, task: dict[str, Any]) -> None:
             break
 
 
+def cold(engine_name: str, ctx: EngineContext, task: dict[str, Any]) -> None:
+    try:
+        engine, times, table = coldstart.embedded(
+            engine_name, ctx, task["text"], decode(task["binding"])
+        )
+    except Exception as ex:
+        emit(event="error", message=f"{type(ex).__name__}: {ex}"[:2000])
+        return
+    emit(event="cold", rows=table.num_rows, version=engine.version(), **times)
+    if task.get("save_dir"):  # outside the timed region
+        save_dir = Path(task["save_dir"])
+        save_dir.mkdir(parents=True, exist_ok=True)
+        pq.write_table(engine.normalize_result(table), save_dir / "b0.parquet")
+    engine.close()
+
+
 def main() -> None:
     global _OUT
     init = json.loads(sys.argv[1])
@@ -80,12 +101,16 @@ def main() -> None:
     _OUT = os.fdopen(os.dup(1), "w")
     os.dup2(2, 1)
     signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGUSR1})
-    cls = registry.get(init["engine"])
     ep = init.get("endpoint")
-    engine = cls()
-    engine.open(
-        EngineContext(Path(init["workdir"]), init.get("config", {}), Endpoint(**ep) if ep else None)
+    ctx = EngineContext(
+        Path(init["workdir"]), init.get("config", {}), Endpoint(**ep) if ep else None
     )
+    if "cold" in init:
+        cold(init["engine"], ctx, init["cold"])
+        return
+    cls = registry.get(init["engine"])
+    engine = cls()
+    engine.open(ctx)
     emit(event="ready", pid=os.getpid(), version=engine.version())
     for line in sys.stdin:
         task = json.loads(line)

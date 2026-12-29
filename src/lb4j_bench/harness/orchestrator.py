@@ -48,6 +48,12 @@ class WorkerDied(Exception):
     pass
 
 
+class _ColdFailed(Exception):
+    def __init__(self, status: str, message: str):
+        super().__init__(message)
+        self.status, self.message = status, message
+
+
 class Worker:
     def __init__(self, cmd: list[str], log: Path):
         self.log = open(log, "ab")  # noqa: SIM115
@@ -215,6 +221,103 @@ class Run:
                 else:
                     self._status(dataset, engine, q, "no_database")
             return
+        warm = [q for q in queries if q.mode != "cold"]
+        if warm:
+            self.run_warm(dataset, engine, warm, cls, cfg, db)
+        cold = [q for q in queries if q.mode == "cold"]
+        if cold:
+            self.run_cold(dataset, engine, cold, cls, cfg, db)
+
+    def _runnable(self, dataset: str, engine: str, q: Query, cls) -> tuple[str, str] | None:
+        """Query text for this engine, or None after recording not_supported/implemented."""
+        if q.engines is not None and engine not in q.engines:
+            self._status(dataset, engine, q, "not_supported")
+            return None
+        text = q.text_for(engine, cls.dialect, cls.override_fallbacks)
+        if text is None:
+            why = q.not_implemented.get(engine)
+            self._status(dataset, engine, q, "not_implemented", **({"message": why} if why else {}))
+        return text
+
+    def run_cold(self, dataset: str, engine: str, queries: list[Query], cls, cfg, db) -> None:
+        """mode = "cold": every round is a fresh worker process; round 0 is a warm-up for the
+        OS page cache and the validation output. Embedded engines only (harness/coldstart.py)."""
+        logs = self.dir / "logs"
+        logs.mkdir(exist_ok=True)
+        if self.suite.drop_caches:
+            drop_caches()
+        for q in queries:
+            text = self._runnable(dataset, engine, q, cls)
+            if text is None:
+                continue
+            timeout = q.timeout_s or self.suite.timeout_s
+            binding = self.bindings(dataset, q)[0]
+            out_dir = self.dir / "outputs" / dataset / engine / q.group / q.id
+            ctx = {"dataset": dataset, "engine": engine, "group": q.group, "query": q.id}
+            n = {"warmup": 0, "measure": 0}
+            failure: tuple[str, dict[str, Any]] | None = None
+            for r in range(1 + self.suite.rounds):
+                phase, rnd = ("warmup", 0) if r == 0 else ("measure", r - 1)
+                try:
+                    if cls.kind != "embedded":
+                        raise _ColdFailed(
+                            "error", "cold start is measured for embedded engines only"
+                        )
+                    ev = self._cold_worker(
+                        engine,
+                        cfg,
+                        db,
+                        text[0],
+                        binding,
+                        timeout,
+                        out_dir if r == 0 else None,
+                        logs,
+                    )
+                except TimeoutError as ex:
+                    failure = ("timeout", {"timeout_s": timeout, "message": str(ex)})
+                except _ColdFailed as ex:
+                    failure = (ex.status, {"message": ex.message})
+                if failure:
+                    break
+                n[phase] += 1
+                self.versions.setdefault(engine, ev.pop("version", "?"))
+                self._append(
+                    "events.jsonl", {**ctx, "phase": phase, "round": rnd, "binding": 0, **ev}
+                )
+            if failure:
+                self._status(dataset, engine, q, failure[0], file=text[1], **failure[1], **n)
+            else:
+                self._status(dataset, engine, q, "ok", file=text[1], **n)
+
+    def _cold_worker(self, engine, cfg, db, text, binding, timeout, save_dir, logs) -> dict:
+        init: dict[str, Any] = {
+            "engine": engine,
+            "workdir": str(db),
+            "config": cfg,
+            "cold": {
+                "text": text,
+                "binding": binding,
+                "save_dir": str(save_dir) if save_dir else None,
+            },
+        }
+        cmd = [sys.executable, "-m", "lb4j_bench.harness.worker", json.dumps(init)]
+        w = Worker(
+            wrap(cmd, self.limits, unit=unique_unit("lb4j-worker")),
+            logs / f"{engine}.{db.name}.cold.log",
+        )
+        try:
+            ev = w.next_event(timeout)
+        except TimeoutError:
+            w.kill()
+            raise
+        except WorkerDied:
+            raise _ColdFailed(w.death_status(), "worker died") from None
+        w.close()
+        if ev.get("event") != "cold":
+            raise _ColdFailed("error", ev.get("message", str(ev)))
+        return {k: v for k, v in ev.items() if k != "event"}
+
+    def run_warm(self, dataset: str, engine: str, queries: list[Query], cls, cfg, db) -> None:
         if self.suite.drop_caches:
             drop_caches()
         server = None
@@ -244,15 +347,8 @@ class Run:
         worker: Worker | None = None
         try:
             for q in queries:
-                if q.engines is not None and engine not in q.engines:
-                    self._status(dataset, engine, q, "not_supported")
-                    continue
-                text = q.text_for(engine, cls.dialect, cls.override_fallbacks)
+                text = self._runnable(dataset, engine, q, cls)
                 if text is None:
-                    why = q.not_implemented.get(engine)
-                    self._status(
-                        dataset, engine, q, "not_implemented", **({"message": why} if why else {})
-                    )
                     continue
                 if worker is None:
                     if server and not server.alive(grace_s=0):

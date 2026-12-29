@@ -41,6 +41,10 @@ Results are always reported **per group**, never only as a single total.
    - `decimal` — exact DECIMAL arithmetic on a large scan of the temporal dataset's
      transfers (no time predicate, no path): the expression part of `temporal` on its own
    - `boolean` — complex nested / chained boolean predicates
+   - `scan` — control for the expression groups: the same scans and 1-hop patterns with
+     no expression (sum / min / max only), i.e. the scan price
+   - `open` — control: cold start of the embedded engines (fresh process: import, open
+     the database, first small query; Ladybug = 1x; `mode = "cold"`, harness/coldstart.py)
    - `sparse` — very selective filters (10%, 1%, 0.1%, 0.01%) on vertices
      and edges inside traversals
    - `triangles` — pure triangle counting
