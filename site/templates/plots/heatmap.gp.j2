@@ -12,7 +12,7 @@ unset xtics
 set x2tics ({% for e in engines %}"{{ e }}" {{ loop.index0 }}{{ ", " if not loop.last }}{% endfor %}) scale 0 rotate by 30 left noenhanced
 set ytics ({% for g in groups %}"{{ g | replace("custom/", "") }}" {{ groups | length - loop.index }}{{ ", " if not loop.last }}{% endfor %}) scale 0 noenhanced
 set lmargin {{ lmargin }}
-set rmargin 6
+set rmargin {{ rmargin }}
 {% for c in cells %}
 set label "{{ c.label }}" at {{ c.x }},{{ c.y }} center front textcolor rgb "{{ c.ink }}" font "sans,12"
 {% endfor %}

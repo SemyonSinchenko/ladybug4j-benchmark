@@ -12,9 +12,6 @@ baseline = "neo4j-community"
 # LDBC's, and the baseline does not run them. They appear on their own run page.
 overall_exclude = ["temporal"]
 
-# Home page, TL;DR / Custom: groups shown as "Expressions" (row-level computation that is not
-# graph-specific); every other custom group except temporal is shown as "Graph-specific".
-home_expression_groups = ["custom/strings", "custom/math", "custom/boolean"]
 
 # Bolt-server variants of embedded engines: shown only on the "Bolt servers" overall page,
 # not on the home page, the "all engines" page or the run pages.
@@ -88,7 +85,51 @@ access = "Bolt 5.0 server"
 source = "Built from source at a pinned commit (no releases yet)"
 about = "The same ladybug4j build and database as `ladybug4j`, behind its Bolt server, with eager code generation (`codegen = EAGER`)."
 
-# Second heatmap on the home page: the temporal group, where the LDBC baseline (Neo4j) does
+# Home page, TL;DR: the LDBC-derived and custom groups at the largest SF, split by workload
+# shape instead of by suite. A row = the queries of `group` matching `queries` (fnmatch,
+# default all) on every dataset of that SF; cell = geometric mean of baseline / engine over its
+# comparable queries; the label gets the baseline's median latency over the row. Anchored = the
+# query starts from parameter-chosen nodes (by id, name or a seed list) and explores their
+# neighbourhood; LDBC BI also takes parameters, but they select large slices (LDBC: analytical).
+[[home_sections]]
+key = "anchored"
+title = "Point lookups and anchored traversals"
+rows = [
+  { label = "SNB IS, short reads", group = "snb-interactive", queries = ["is*"] },
+  { label = "SNB IC, complex reads", group = "snb-interactive", queries = ["ic*"] },
+  { label = "FinBench TSR, simple reads", group = "finbench", queries = ["tsr*"] },
+  { label = "FinBench TCR, complex reads", group = "finbench", queries = ["tcr*"] },
+  { label = "extend, 1 start node", group = "custom/extend" },
+  { label = "fanout, 1 start node (f3-f5)", group = "custom/fanout", queries = ["f3", "f4", "f5"] },
+  { label = "frontier, 1-1000 seeds", group = "custom/frontier" },
+  { label = "cycles, 100 seeds", group = "custom/cycles" },
+  { label = "factorization, seeded (fz1-fz2)", group = "custom/factorization", queries = ["fz1", "fz2"] },
+]
+
+[[home_sections]]
+key = "analytical"
+title = "Analytical: whole-graph patterns and aggregation"
+rows = [
+  { label = "LSQB, subgraph counts", group = "lsqb" },
+  { label = "SNB BI", group = "snb-bi" },
+  { label = "fanout, all Persons (f1-f2)", group = "custom/fanout", queries = ["f1", "f2"] },
+  { label = "histogram", group = "custom/histogram" },
+  { label = "sparse", group = "custom/sparse" },
+  { label = "triangles", group = "custom/triangles" },
+  { label = "degrees", group = "custom/degrees" },
+  { label = "factorization, global (fz3-fz7)", group = "custom/factorization", queries = ["fz3", "fz4", "fz5", "fz6", "fz7"] },
+]
+
+[[home_sections]]
+key = "expressions"
+title = "Analytical: expression evaluation over scans"
+rows = [
+  { label = "strings", group = "custom/strings" },
+  { label = "math", group = "custom/math" },
+  { label = "boolean", group = "custom/boolean" },
+]
+
+# Last heatmap on the home page: the temporal group, where the LDBC baseline (Neo4j) does
 # not run. Columns: every engine with results on `dataset`, `baseline` first (1x); rows: query
 # families of custom/temporal; cell = geometric mean of baseline / engine over the row's
 # comparable queries.

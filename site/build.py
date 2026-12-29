@@ -247,11 +247,12 @@ class Plots:
                 cells.append({"x": j, "y": len(groups) - 1 - i, "fill": fill, "ink": ink,
                               "label": label})  # fmt: skip
         longest = max((len(e) for e in engines), default=8)
+        rmargin = max(6, round(0.8 * longest) - 3)  # the last column's label is rotated by 30°
         return self._add(
             "heatmap", out, title=title, groups=groups, engines=engines, cells=cells,
-            lmargin=lmargin,
+            lmargin=lmargin, rmargin=rmargin,
             width=max(560, 8 * len(title) + 12 * lmargin,  # room for the centered title
-                      min(880, 70 + 6 * lmargin + 105 * len(engines))),
+                      min(880, 70 + 6 * lmargin + 105 * len(engines))) + 8 * (rmargin - 6),
             height=60 + 7 * longest + 30 * len(groups),
         )  # fmt: skip
 
@@ -482,6 +483,7 @@ def main() -> None:
     # ---- overall (per scale factor, per engine subset) -------------------------------
     sfs: dict[str, dict[str, dict[str, Any]]] = {}  # sf -> group -> {engine: speedup}
     rows_by_sf: dict[str, list[dict[str, Any]]] = {}
+    split: dict[str, set[str]] = {}  # sf -> groups published on more than one dataset
     own_scale = set(cfg.get("overall_exclude", []))  # dataset families not on the LDBC SF axis
     for r in runs:
         for d in r.datasets:
@@ -489,9 +491,24 @@ def main() -> None:
                 continue
             sf = sf_of(d)
             for g, sp in r.data[d]["speedups"].items():
-                sfs.setdefault(sf, {})[g] = sp
+                if g in sfs.setdefault(sf, {}):
+                    split.setdefault(sf, set()).add(g)
+                sfs[sf][g] = sp
             for row in r.data[d]["rows"]:
                 rows_by_sf.setdefault(sf, []).append({**row, "dataset": d, "run": r.name})
+    # A group published on several datasets of one SF (custom/math: SNB and FinBench) gets one
+    # geomean over all its queries, recomputed from the rows with publish's rule.
+    for sf, gs in split.items():
+        idx = {(x["dataset"], x["engine"], x["group"], x["query"]): x for x in rows_by_sf[sf]}
+        for g in gs:
+            keys = sorted({(x["dataset"], g, x["query"])
+                           for x in rows_by_sf[sf] if x["group"] == g})  # fmt: skip
+            sfs[sf][g] = {}
+            for e in engines:
+                c = speedup_cell(idx, keys, e, baseline)
+                sfs[sf][g][e] = {"geomean": c[0], "n": c[1]} | (
+                    {"geomean_t": c[2], "n_t": c[3]} if len(c) > 2 else {}
+                )
     sf_list = sorted(sfs, key=float)
     subsets = [
         ("all", "All engines", main_engines, 1),
@@ -655,13 +672,8 @@ def main() -> None:
         hosts=hosts(runs), **ctx_common))  # fmt: skip
     top = sf_list[-1]
     home_img = DOCS / "img"
-    perf = [g for g in group_sort(sfs[top], group_order) if not g.startswith("spill/")]
-    cellv = {(g, e): sp_cell(sfs[top][g].get(e)) for g in perf for e in engines}
-    ldbc = [g for g in perf if not g.startswith("custom/")]
-    custom = [g for g in perf if g.startswith("custom/")]
-    expr_set = set(cfg.get("home_expression_groups", []))
-    expr = [g for g in custom if g in expr_set]
-    graph = [g for g in custom if g not in expr_set]
+    sections = home_sections(cfg.get("home_sections", []), rows_by_sf[top], main_engines,
+                             baseline, plots, home_img, top, limit_s, eng_cfg)  # fmt: skip
     write(
         DOCS / "index.md",
         pages.get_template("index.md.j2").render(
@@ -670,27 +682,7 @@ def main() -> None:
             modes={p: [e for e in main_engines if eng_cfg.get(e, {}).get("mode_of") == p]
                    for p in main_engines
                    if any(eng_cfg.get(e, {}).get("mode_of") == p for e in main_engines)},
-            expr_groups=expr,
-            graph_groups=graph,
-            note_ldbc=notes(timeout_note(ldbc, main_engines, cellv, limit_s),
-                            engine_note(main_engines, eng_cfg)),
-            note_expr=notes(timeout_note(expr, main_engines, cellv, limit_s),
-                            engine_note(main_engines, eng_cfg)),
-            note_graph=notes(timeout_note(graph, main_engines, cellv, limit_s),
-                             engine_note(main_engines, eng_cfg)),
-            heatmap_ldbc=plots.heatmap(
-                home_img / f"home-sf{top}-ldbc-heatmap.svg",
-                f"LDBC-derived groups: speedup vs {baseline}, SF {top}", ldbc, main_engines, cellv,
-            ),
-            heatmap_expr=plots.heatmap(
-                home_img / f"home-sf{top}-expr-heatmap.svg",
-                f"Expression groups: speedup vs {baseline}, SF {top}", expr, main_engines, cellv,
-            ),
-            heatmap_graph=plots.heatmap(
-                home_img / f"home-sf{top}-graph-heatmap.svg",
-                f"Graph-specific groups: speedup vs {baseline}, SF {top}", graph,
-                main_engines, cellv,
-            ),
+            sections=sections,
             temporal=home_temporal(
                 cfg.get("home_temporal"), runs, main_engines, plots, home_img, limit_s, eng_cfg
             ),
@@ -699,6 +691,57 @@ def main() -> None:
     )  # fmt: skip
     plots.render_all()
     print(f"[site] pages in {DOCS.relative_to(ROOT)}", flush=True)
+
+
+def home_sections(
+    secs: list[dict[str, Any]],
+    rows: list[dict[str, Any]],
+    engines: list[str],
+    base_e: str,
+    plots: Plots,
+    img: Path,
+    sf: str,
+    limit_s: float,
+    eng_cfg: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Home-page heatmaps by workload shape (site.toml [[home_sections]]): a row = the queries
+    of one group matching its patterns, over every dataset at this SF; its label carries the
+    baseline's median latency over those queries (the row's typical size)."""
+    idx = {(x["dataset"], x["engine"], x["group"], x["query"]): x for x in rows}
+    out = []
+    for sec in secs:
+        labels, cellv, used, plain = [], {}, set(), {}  # plain: cells by label without latency
+        for row in sec["rows"]:
+            pats = row.get("queries", ["*"])
+            keys = sorted({(x["dataset"], x["group"], x["query"]) for x in rows
+                           if x["group"] == row["group"]
+                           and any(fnmatch.fnmatchcase(x["query"], p) for p in pats)})  # fmt: skip
+            if not keys:
+                continue
+            ms = sorted(b["median_ms"] for k in keys
+                        if (b := idx.get((k[0], base_e, k[1], k[2])))
+                        and _latency_or_limit(b) and b["status"] == "ok")  # fmt: skip
+            typ = f" · {fmt_ms(ms[len(ms) // 2])}" if ms else ""
+            label = f"{row['label']}{typ}"
+            labels.append(label)
+            used.add(row["group"])
+            for e in engines:
+                cellv[(label, e)] = plain[(row["label"], e)] = speedup_cell(idx, keys, e, base_e)
+        if not labels:
+            continue
+        out.append({
+            **sec,
+            "groups": sorted(used),
+            "heatmap": plots.heatmap(
+                img / f"home-sf{sf}-{sec['key']}-heatmap.svg",
+                f"{sec['title']}: speedup vs {base_e}, SF {sf}", labels, engines, cellv,
+                lmargin=max(17, 3 + max(map(len, labels))),
+            ),
+            "note": notes(timeout_note([k[0] for k in plain if k[1] == engines[0]], engines,
+                                       plain, limit_s),
+                          engine_note(engines, eng_cfg)),
+        })  # fmt: skip
+    return out
 
 
 def home_temporal(
@@ -784,6 +827,18 @@ def ratio(a: dict[str, Any] | None, b: dict[str, Any] | None, count_timeouts: bo
 def geomean(xs: list[float | None]) -> tuple[float | None, int]:
     v = [x for x in xs if x is not None]
     return (math.exp(sum(map(math.log, v)) / len(v)) if v else None), len(v)
+
+
+def speedup_cell(
+    idx: dict[tuple, dict[str, Any]], keys: list[tuple[str, str, str]], e: str, base_e: str
+) -> tuple:
+    """Heatmap cell of engine `e` over (dataset, group, query) keys: (geomean, n) of base_e / e,
+    plus (geomean_t, n_t) when counting timeouts adds queries (same rule as publish)."""
+    g, n = geomean([ratio(idx.get((*k[:1], e, *k[1:])), idx.get((*k[:1], base_e, *k[1:])))
+                    for k in keys])  # fmt: skip
+    gt, nt = geomean([ratio(idx.get((*k[:1], e, *k[1:])), idx.get((*k[:1], base_e, *k[1:])), True)
+                      for k in keys])  # fmt: skip
+    return (g, n, gt, nt) if gt and nt > n else (g, n)
 
 
 def versions(runs: list[Run]) -> dict[str, str]:
