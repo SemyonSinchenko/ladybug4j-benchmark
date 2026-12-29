@@ -3,7 +3,7 @@
 # Ladybug4j (operator's columnar Java engine), embedded through JPype (in-process JVM).
 # No published releases yet: built from source on the benchmark machine by
 # scripts/build-ladybug4j.sh (javac output is CPU-independent; the commit is recorded).
-commit = "2dc6e050e247fb3b1ab65ea242d2747f85ebb076"
+commit = "86912b8b8abdbb9ce480c4544bdb407cdf2498c6"
 java_home = "{servers}/ladybug4j/jdk"
 
 # Ladybug4j reads Ladybug storage version 49 = Ladybug 0.22.1 (the `ladybug` engine under

@@ -1,6 +1,6 @@
 {
  "name": "lsqb",
- "run_id": "aws-all2-lsqb",
+ "run_id": "aws-all4-lsqb",
  "baseline": "neo4j-community",
  "engines": [
   "neo4j-community",
@@ -27,9 +27,9 @@
  "engine_versions": {
   "duckpgq": "duckdb 2.0.1, duckpgq 7e300af593",
   "ladybug": "0.24.1",
-  "ladybug4j": "0.1.0 (2dc6e05, codegen interpreted)",
-  "ladybug4j-bolt": "0.1.0 (2dc6e05)",
-  "ladybug4j-eager": "0.1.0 (2dc6e05, codegen eager)",
+  "ladybug4j": "0.1.0 (86912b8, codegen interpreted)",
+  "ladybug4j-bolt": "0.1.0 (86912b8)",
+  "ladybug4j-eager": "0.1.0 (86912b8, codegen eager)",
   "lance-csr": "0.20.0",
   "neo4j-community": "2026.11.0",
   "relate": "1.7.0",
@@ -73,57 +73,14 @@
    "lb4j-bolt": "0.1.0"
   },
   "git": {
-   "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+   "sha": "3e038b2500adda1a499e0c48b19bf91ba1deb17e",
    "dirty": true
   },
   "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
  },
  "engine_config": {
-  "neo4j-community": {
-   "version": "2026.11.0",
-   "neo4j_conf": {
-    "db.transaction.timeout": "0",
-    "server.jvm.additional": [
-     "-XX:+UseG1GC"
-    ],
-    "server.memory.heap.initial_size": "20g",
-    "server.memory.heap.max_size": "20g",
-    "server.memory.pagecache.size": "20g"
-   },
-   "client": {
-    "fetch_size": 100000
-   }
-  },
-  "ladybug": {
-   "database": {
-    "buffer_pool_size": 42949672960,
-    "max_num_threads": 16
-   }
-  },
-  "duckpgq": {
-   "settings": {
-    "memory_limit": "40GiB",
-    "threads": 16
-   }
-  },
-  "lance-csr": {
-   "engine": {
-    "use_csr": true,
-    "target_partitions": 16
-   }
-  },
-  "relate": {
-   "version": "1.7.0"
-  },
-  "relate-bolt": {
-   "version": "1.7.0",
-   "serve_args": [],
-   "client": {
-    "fetch_size": 100000
-   }
-  },
   "ladybug4j": {
-   "commit": "2dc6e050e247fb3b1ab65ea242d2747f85ebb076",
+   "commit": "86912b8b8abdbb9ce480c4544bdb407cdf2498c6",
    "java_home": "/home/ubuntu/lb4j/servers/ladybug4j/jdk",
    "writer_version": "0.22.1",
    "writer_venv": "/home/ubuntu/lb4j/servers/ladybug-0.22.1-venv",
@@ -138,7 +95,7 @@
    }
   },
   "ladybug4j-eager": {
-   "commit": "2dc6e050e247fb3b1ab65ea242d2747f85ebb076",
+   "commit": "86912b8b8abdbb9ce480c4544bdb407cdf2498c6",
    "java_home": "/home/ubuntu/lb4j/servers/ladybug4j/jdk",
    "writer_version": "0.22.1",
    "writer_venv": "/home/ubuntu/lb4j/servers/ladybug-0.22.1-venv",
@@ -153,7 +110,7 @@
    }
   },
   "ladybug4j-bolt": {
-   "commit": "2dc6e050e247fb3b1ab65ea242d2747f85ebb076",
+   "commit": "86912b8b8abdbb9ce480c4544bdb407cdf2498c6",
    "jvm_options": [
     "-Xms8g",
     "-Xmx8g"
@@ -168,10 +125,10 @@
    }
   }
  },
- "started": 1798422296.3240094,
- "finished": 1798422671.577324,
+ "started": 1798504763.9033418,
+ "finished": 1798505142.029134,
  "merged_from": {
-  "aws-l4j2-lsqb": {
+  "aws-l4j3-lsqb": {
    "profile": "aws-m7a-4xlarge",
    "suite": {
     "rounds": 5,
@@ -206,7 +163,7 @@
      "lb4j-bolt": "0.1.0"
     },
     "git": {
-     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
+     "sha": "3e038b2500adda1a499e0c48b19bf91ba1deb17e",
      "dirty": true
     },
     "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
@@ -217,97 +174,7 @@
     "ladybug4j-bolt"
    ]
   },
-  "aws-rb-lsqb": {
-   "profile": "aws-m7a-4xlarge",
-   "suite": {
-    "rounds": 5,
-    "warmup": {},
-    "timeout_s": 300.0,
-    "measure_budget_s": 300.0,
-    "drop_caches": true
-   },
-   "limits": {
-    "name": "default",
-    "MemoryMax": "56G",
-    "MemorySwapMax": "0"
-   },
-   "env": {
-    "host": {
-     "cpu": "AMD EPYC 9R14",
-     "cpus": 16,
-     "mem_gib": 61.4,
-     "kernel": "7.0.0-1021-aws",
-     "os": "Ubuntu 24.04.5 LTS",
-     "ec2_instance_type": "m7a.4xlarge",
-     "ec2_az": "eu-west-1a"
-    },
-    "python": "3.13.18",
-    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
-    "packages": {
-     "pyarrow": "27.0.0",
-     "duckdb": "2.0.1",
-     "ladybug": "0.24.1",
-     "lance-csr": "0.20.0",
-     "relate-db": "1.7.0",
-     "lb4j-bolt": "0.1.0"
-    },
-    "git": {
-     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
-     "dirty": true
-    },
-    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
-   },
-   "engines": [
-    "relate-bolt"
-   ]
-  },
-  "aws-l4j-lsqb": {
-   "profile": "aws-m7a-4xlarge",
-   "suite": {
-    "rounds": 5,
-    "warmup": {},
-    "timeout_s": 300.0,
-    "measure_budget_s": 300.0,
-    "drop_caches": true
-   },
-   "limits": {
-    "name": "default",
-    "MemoryMax": "56G",
-    "MemorySwapMax": "0"
-   },
-   "env": {
-    "host": {
-     "cpu": "AMD EPYC 9R14",
-     "cpus": 16,
-     "mem_gib": 61.4,
-     "kernel": "7.0.0-1021-aws",
-     "os": "Ubuntu 24.04.5 LTS",
-     "ec2_instance_type": "m7a.4xlarge",
-     "ec2_az": "eu-west-1a"
-    },
-    "python": "3.13.18",
-    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
-    "packages": {
-     "pyarrow": "27.0.0",
-     "duckdb": "2.0.1",
-     "ladybug": "0.24.1",
-     "lance-csr": "0.20.0",
-     "relate-db": "1.7.0",
-     "lb4j-bolt": "0.1.0"
-    },
-    "git": {
-     "sha": "912efb3b1cdd5b0161c4e9d0d825e6a6db6c1708",
-     "dirty": true
-    },
-    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
-   },
-   "engines": [
-    "neo4j-community",
-    "ladybug4j",
-    "ladybug4j-bolt"
-   ]
-  },
-  "aws-lsqb-try1": {
+  "aws-all2-lsqb": {
    "profile": "aws-m7a-4xlarge",
    "suite": {
     "rounds": 5,
@@ -352,7 +219,11 @@
     "ladybug",
     "duckpgq",
     "lance-csr",
-    "relate"
+    "relate",
+    "relate-bolt",
+    "ladybug4j",
+    "ladybug4j-eager",
+    "ladybug4j-bolt"
    ]
   }
  },
