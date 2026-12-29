@@ -19,6 +19,16 @@ This benchmark is written and run by the author of [ladybug4j](https://github.co
 
 An opinionated benchmark of {{ n_engines }} graph query engines ({% for p, ms in modes.items() %}`{{ p }}` also runs as {% for m in ms %}`{{ m }}`{{ ", " if not loop.last }}{% endfor %}, another execution mode of the same engine; {% endfor %}the Bolt-server variants of {{ bolt_only | sort | map("replace", "-bolt", "") | join(" and ") }} are compared on the [Bolt servers](./results/bolt/) page) on LDBC-derived workloads, custom query groups and out-of-core (spill) queries. It measures **warm, repeated reads**: each engine is opened once, warmed up (JIT, caches, buffer pools) and timed over several rounds, as a long-running service or analytics session would use it. Writes are out of scope, and loading data is never timed. Cold start (a fresh process per query, as in agentic CLI calls) is timed only in one control group of the embedded engines (`custom/open`, below); everywhere else process start-up and opening the database are not timed, and the first execution after a page-cache drop is only shown separately as "cold". Every result is checked against a reference before its time counts. Details: [Setup](./setup/), [Instance](./instance/), overall results for [all engines](./results/all/), [embedded engines](./results/embedded/) and [Bolt servers](./results/bolt/), and every query in [Runs](./runs/).{{ " Source code, queries and published results: [GitHub](" ~ repo_url ~ ")." if repo_url else "" }}
 
+## Engines
+
+| name | version | license | language | type | note |
+|---|---|---|---|---|---|
+{% for e in engine_table -%}
+| [{{ e.name }}]({{ e.repo }}) | {{ e.version }} | {{ e.license }} | {{ e.language }} | {{ e.type }} | {{ e.note }} |
+{% endfor %}
+
+Versions are the ones the published results were measured with. Engine configs, access paths and build details: [Setup](./setup/).
+
 ## TL;DR
 
 The results are grouped by **what dominates a query's work**, not by suite, because that decides which engine design wins:

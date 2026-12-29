@@ -5,3 +5,6 @@ title = "DECIMAL(18,2) arithmetic: 2-hop TRANSFER chains whose second amount is 
 
 [validate]
 reference = "ladybug"
+
+[not_implemented]
+neug = "no DECIMAL type in NeuG 0.4.1 (the query casts to DECIMAL; the Ladybug text would fall back to it otherwise)"

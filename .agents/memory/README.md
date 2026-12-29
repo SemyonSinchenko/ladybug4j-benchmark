@@ -13,3 +13,4 @@ Index:
 - [architecture-map.md](architecture-map.md) — repo layout, engine contract, process model
 - [query-authoring.md](query-authoring.md) — how to add/port queries, schemas, testing
 - [relate-no-result-cache.md](relate-no-result-cache.md) — verified Relate has no result cache; why its point queries are fast
+- [neug-gaps.md](neug-gaps.md) — NeuG 0.4.1: no NULLs, no DECIMAL, missing functions; what is ported and what stays an error

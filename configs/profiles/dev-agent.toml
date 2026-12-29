@@ -35,3 +35,6 @@ jvm_options = ["-Xms512m", "-Xmx512m"]
 [ladybug4j-bolt.database_options]
 threads = 2
 memory_budget_bytes = 1503238553     # ~1.4 GiB, as the embedded data budget
+
+[neug.database]
+max_thread_num = 2

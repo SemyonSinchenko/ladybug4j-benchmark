@@ -63,7 +63,7 @@ def _imds(path: str) -> str:
 
 def snapshot(root: Path) -> dict[str, Any]:
     pkgs = {}
-    for p in ("pyarrow", "duckdb", "ladybug", "lance-csr", "relate-db", "lb4j-bolt"):
+    for p in ("pyarrow", "duckdb", "ladybug", "lance-csr", "relate-db", "neug", "lb4j-bolt"):
         try:
             pkgs[p] = version(p)
         except PackageNotFoundError:

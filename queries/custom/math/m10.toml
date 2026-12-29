@@ -5,3 +5,6 @@ title = "Expression ladder 3/3: chained DECIMAL(18,4) arithmetic (exact) in a fi
 
 [validate]
 reference = "ladybug"
+
+[not_implemented]
+neug = "no DECIMAL type in NeuG 0.4.1 (the query casts to DECIMAL; the Ladybug text would fall back to it otherwise)"

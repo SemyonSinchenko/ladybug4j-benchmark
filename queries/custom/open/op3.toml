@@ -2,7 +2,7 @@ dataset = "snb"
 title = "Cold start: open the database in a fresh process, then count the friends of one Person (1 hop)"
 mode = "cold"
 # cold start is measured for the embedded engines only; Ladybug is the reference (1x)
-engines = ["ladybug", "duckpgq", "lance-csr", "relate", "ladybug4j", "ladybug4j-eager"]
+engines = ["ladybug", "duckpgq", "lance-csr", "relate", "ladybug4j", "ladybug4j-eager", "neug"]
 
 [validate]
 reference = "ladybug"

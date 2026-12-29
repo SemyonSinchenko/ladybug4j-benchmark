@@ -22,6 +22,11 @@ target_partitions = 16
 # Ladybug4j: same budget as the others (~40 GiB data, 16 threads). Embedded: max_memory is
 # the process budget; the package gives the heap 1/4 capped at 8 GiB, 128 MiB JVM overhead,
 # and the rest (~40 GiB) to the data budget. The Bolt server gets the same split explicitly.
+# NeuG: query capacity 16 (embedded AP queries are single-threaded in 0.4.1 regardless);
+# no memory knob: the graph is held in memory (buffer_strategy M_FULL, configs/engines/neug.toml).
+[neug.database]
+max_thread_num = 16
+
 [ladybug4j.jvm]
 max_memory = "48GiB"
 

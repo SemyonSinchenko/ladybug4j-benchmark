@@ -3,8 +3,9 @@
 # slots; a color follows its engine on every page, never its rank. The Bolt variants only
 # appear on the Bolt page (bolt_page_only), so they wear their engine's color there
 # (relate-bolt = relate, ladybug4j-bolt = ladybug4j) and the slot that frees goes to
-# ladybug4j-eager. Adjacent-pair checks pass for every page's set: the 7 non-Bolt engines in
-# this order, and neo4j-community / relate-bolt / ladybug4j-bolt.
+# ladybug4j-eager. Adjacent-pair checks pass for every page's set: the 8 non-Bolt engines in
+# this order (exactly the palette's slot order 1-8), and neo4j-community / relate-bolt /
+# ladybug4j-bolt.
 
 baseline = "neo4j-community"
 
@@ -17,8 +18,15 @@ overall_exclude = ["temporal"]
 # not on the home page, the "all engines" page or the run pages.
 bolt_page_only = ["relate-bolt", "ladybug4j-bolt"]
 
+# Engine table on the home page (above the TL;DR): one row per engine with a `repo`, in this
+# order; version = the published runs' engine_versions (`unreleased`: "–").
 [[engines]]
 name = "neo4j-community"
+repo = "https://github.com/neo4j/neo4j"
+license = "GPL-3.0"
+language = "Java"
+type = "server (Bolt)"
+table_note = "Baseline; Community edition."
 color = "#257de0"
 access = "Bolt 4.1 server"
 source = "Published Neo4j Community tarball"
@@ -26,6 +34,11 @@ about = "Baseline. JVM, server; the official-implementation reference for result
 
 [[engines]]
 name = "ladybug"
+repo = "https://github.com/LadybugDB/ladybug"
+license = "MIT"
+language = "C++"
+type = "embedded"
+table_note = "Columnar, Cypher."
 color = "#f47230"
 access = "Embedded (Python, Arrow)"
 source = "Published `ladybug` wheel (PyPI)"
@@ -33,6 +46,11 @@ about = "Columnar embedded graph database, Cypher."
 
 [[engines]]
 name = "duckpgq"
+repo = "https://github.com/cwida/duckpgq-extension"
+license = "MIT"
+language = "C++"
+type = "embedded"
+table_note = "DuckDB community extension; SQL/PGQ."
 color = "#00b894"
 access = "Embedded (Python, Arrow)"
 source = "Published DuckDB wheel + DuckPGQ community extension"
@@ -40,6 +58,11 @@ about = "DuckDB with SQL/PGQ property-graph queries."
 
 [[engines]]
 name = "lance-csr"
+repo = "https://github.com/hyperdimensionalcomputingai/lance-csr"
+license = "Apache-2.0"
+language = "Rust"
+type = "embedded"
+table_note = "Cypher over Lance datasets, CSR adjacency index."
 color = "#f2a600"
 access = "Embedded (Python, Arrow)"
 source = "Published `lance-csr` wheel (PyPI)"
@@ -47,6 +70,11 @@ about = "Arrow-native Cypher over Lance datasets with a CSR adjacency index."
 
 [[engines]]
 name = "relate"
+repo = "https://github.com/relatedb/relate"
+license = "Apache-2.0"
+language = "Rust"
+type = "embedded / server (Bolt)"
+table_note = "In-memory: the whole graph is loaded at open."
 color = "#ee7fac"
 access = "Embedded (Python, Arrow IPC)"
 source = "Published `relate-db` wheel (PyPI) + release binary for import"
@@ -64,7 +92,27 @@ mark = "†"   # footnote marker on every result of this engine (site/build.py)
 note = "Relate keeps the whole database in memory: opening it (setup, never timed, like every engine's start-up) decodes all of it into RAM. SNB SF1: 28 s, from 392 MB on disk to 8.5 GB in memory; SNB SF0.1: 2 s, 40 MB to 0.93 GB (relate-db 1.7.0, measured on the benchmark instance)."
 
 [[engines]]
+name = "neug"
+repo = "https://github.com/alibaba/neug"
+license = "Apache-2.0"
+language = "C++"
+type = "embedded"
+table_note = "Embedded queries single-threaded in this release; no NULL properties."
+color = "#008a17"
+access = "Embedded (Python, Arrow)"
+source = "Published `neug` wheel (PyPI) + its PARQUET extension for import"
+about = "Alibaba's embedded graph database (GraphScope NeuG), Kuzu-derived Cypher. Embedded queries run single-threaded in this release; no DECIMAL type; not part of the spill groups."
+mark = "‡"   # footnote marker on every result of this engine (site/build.py)
+note = "NeuG 0.4.1 has no NULL property values: import stores a type default instead (an empty Message content becomes '', not NULL), so queries that test for NULL give different results and are shown as mismatches. Its embedded queries run on one thread (NeuG's documentation), and it has no DECIMAL type and a small function set (no coalesce, round, regex, substring, list predicates, shortest paths); queries that need them are errors as the engine reports them."
+
+[[engines]]
 name = "ladybug4j"
+repo = "https://github.com/SemyonSinchenko/ladybug4j"
+license = "WTFPL or Apache-2.0"
+language = "Java"
+type = "embedded / server (Bolt)"
+table_note = "No releases yet; built from commit {commit}. Reads Ladybug storage; also runs as `ladybug4j-eager` (compiled expressions)."
+unreleased = true   # version column "–"; {commit} in table_note = the pinned commit of the runs
 color = "#6a4ce2"
 access = "Embedded (JVM via JPype, Arrow)"
 source = "Built from source at a pinned commit (no releases yet)"

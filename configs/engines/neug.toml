@@ -1,0 +1,4 @@
+# NeuG (alibaba/neug), embedded. Published wheel `neug` (0.4.1); DB built with COPY FROM
+# parquet through NeuG's official PARQUET extension (INSTALL PARQUET, untimed setup).
+[database]                               # passed to neug.Database(...)
+buffer_strategy = "M_FULL"               # NeuG's default: the graph is held in memory

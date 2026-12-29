@@ -683,6 +683,7 @@ def main() -> None:
                    for p in main_engines
                    if any(eng_cfg.get(e, {}).get("mode_of") == p for e in main_engines)},
             sections=sections,
+            engine_table=engine_table(eng_cfg, versions(runs)),
             temporal=home_temporal(
                 cfg.get("home_temporal"), runs, main_engines, plots, home_img, limit_s, eng_cfg
             ),
@@ -866,6 +867,23 @@ def versions(runs: list[Run]) -> dict[str, str]:
     for r in runs:
         for e, v in r.meta.get("engine_versions", {}).items():
             out.setdefault(e, v)
+    return out
+
+
+def engine_table(eng_cfg: dict[str, dict[str, Any]], vers: dict[str, str]) -> list[dict[str, Any]]:
+    """Home-page engine table: engines with a `repo` in site.toml, in its order."""
+    out = []
+    for name, c in eng_cfg.items():
+        if not c.get("repo"):
+            continue
+        v = vers.get(name) or ""
+        commit = m.group(1) if (m := re.search(r"\(([0-9a-f]{7,})", v)) else "?"
+        out.append({
+            "name": name, "repo": c["repo"], "license": c.get("license", ""),
+            "language": c.get("language", ""), "type": c.get("type", ""),
+            "version": "–" if c.get("unreleased") else (v or "–"),
+            "note": c.get("table_note", "").replace("{commit}", f"`{commit}`"),
+        })  # fmt: skip
     return out
 
 

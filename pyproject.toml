@@ -18,9 +18,10 @@ ladybug = ["ladybug>=0.24"]
 duckpgq = ["duckdb>=2.0"]        # duckpgq extension is installed at runtime
 lance-csr = ["lance-csr>=0.21", "pylance==15.*"]   # pylance only to write datasets (matches lance-csr's bundled lance)
 relate = ["relate-db>=1.7"]
+neug = ["neug==0.4.1"]
 # The ladybug4j package itself is built from source by scripts/build-ladybug4j.sh.
 ladybug4j = ["JPype1==1.7.1"]
-all = ["ladybug4j-benchmark[neo4j,ladybug,duckpgq,lance-csr,relate,ladybug4j]"]
+all = ["ladybug4j-benchmark[neo4j,ladybug,duckpgq,lance-csr,relate,ladybug4j,neug]"]
 
 [project.scripts]
 lb4j-bench = "lb4j_bench.harness.cli:main"

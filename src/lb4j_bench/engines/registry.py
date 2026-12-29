@@ -14,6 +14,7 @@ _ENGINES = {
     "ladybug4j": "lb4j_bench.engines.ladybug4j:Ladybug4j",
     "ladybug4j-eager": "lb4j_bench.engines.ladybug4j:Ladybug4jEager",
     "ladybug4j-bolt": "lb4j_bench.engines.ladybug4j_bolt:Ladybug4jBolt",
+    "neug": "lb4j_bench.engines.neug:NeuG",
 }
 
 
