@@ -1,0 +1,5 @@
+dataset = "snb"
+title = "Truncate timestamps to month and week, a DATE to month; distinct weeks and birth months per month"
+
+[not_implemented]
+lance-csr = "no date_trunc / datetime.truncate (lance-csr 0.21 temporal functions: date_part, to_epoch_ms, date, datetime, duration.inSeconds)"

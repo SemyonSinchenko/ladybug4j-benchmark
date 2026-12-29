@@ -1,0 +1,10 @@
+dataset = "temporal"
+title = "Multiply by a DECIMAL(5,4) rate (scale grows to 6), exact micros per currency"
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"

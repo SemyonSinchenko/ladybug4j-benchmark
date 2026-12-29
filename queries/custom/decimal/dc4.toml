@@ -1,0 +1,10 @@
+dataset = "temporal"
+title = "Ladder: fee chain (a * 1.08 - a * 0.015 + 25.00) * 0.97 (scale 7) in a filter and in the aggregate"
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"

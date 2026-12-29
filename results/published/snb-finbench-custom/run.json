@@ -1,6 +1,6 @@
 {
  "name": "snb-finbench-custom",
- "run_id": "aws-all5-main",
+ "run_id": "aws-all6-main",
  "baseline": "neo4j-community",
  "engines": [
   "neo4j-community",
@@ -37,8 +37,8 @@
  },
  "datasets": [
   "snb-sf0.1",
-  "finbench-sf0.1",
   "snb-sf1",
+  "finbench-sf0.1",
   "finbench-sf1"
  ],
  "profile": "aws-m7a-4xlarge",
@@ -75,16 +75,53 @@
    "lb4j-bolt": "0.1.0"
   },
   "git": {
-   "sha": "b56a06f755b86bb7c29af75de5b9e6054a0df2ff",
+   "sha": "8b6de2d3b426dbe8591ee94232cbd4ec27ae628b",
    "dirty": true
   },
   "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
  },
  "engine_config": {
+  "neo4j-community": {
+   "version": "2026.11.0",
+   "neo4j_conf": {
+    "db.transaction.timeout": "0",
+    "server.jvm.additional": [
+     "-XX:+UseG1GC"
+    ],
+    "server.memory.heap.initial_size": "20g",
+    "server.memory.heap.max_size": "20g",
+    "server.memory.pagecache.size": "20g"
+   },
+   "client": {
+    "fetch_size": 100000
+   }
+  },
+  "ladybug": {
+   "database": {
+    "buffer_pool_size": 42949672960,
+    "max_num_threads": 16
+   }
+  },
+  "duckpgq": {
+   "settings": {
+    "memory_limit": "40GiB",
+    "threads": 16
+   }
+  },
   "lance-csr": {
    "engine": {
     "use_csr": true,
     "target_partitions": 16
+   }
+  },
+  "relate": {
+   "version": "1.7.0"
+  },
+  "relate-bolt": {
+   "version": "1.7.0",
+   "serve_args": [],
+   "client": {
+    "fetch_size": 100000
    }
   },
   "ladybug4j": {
@@ -133,10 +170,62 @@
    }
   }
  },
- "started": 1798539420.7854922,
- "finished": 1798540930.4253964,
+ "started": 1798559539.1074266,
+ "finished": 1798560478.0456214,
  "merged_from": {
-  "aws-lc21-main": {
+  "aws-dt1": {
+   "profile": "aws-m7a-4xlarge",
+   "suite": {
+    "rounds": 5,
+    "warmup": {},
+    "timeout_s": 300.0,
+    "measure_budget_s": 300.0,
+    "drop_caches": true
+   },
+   "limits": {
+    "name": "default",
+    "MemoryMax": "56G",
+    "MemorySwapMax": "0"
+   },
+   "env": {
+    "host": {
+     "cpu": "AMD EPYC 9R14",
+     "cpus": 16,
+     "mem_gib": 61.4,
+     "kernel": "7.0.0-1021-aws",
+     "os": "Ubuntu 24.04.5 LTS",
+     "ec2_instance_type": "m7a.4xlarge",
+     "ec2_az": "eu-west-1a"
+    },
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "packages": {
+     "pyarrow": "27.0.0",
+     "duckdb": "2.0.1",
+     "ladybug": "0.24.1",
+     "lance-csr": "0.21.0",
+     "relate-db": "1.7.0",
+     "lb4j-bolt": "0.1.0"
+    },
+    "git": {
+     "sha": "8b6de2d3b426dbe8591ee94232cbd4ec27ae628b",
+     "dirty": true
+    },
+    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+   },
+   "engines": [
+    "neo4j-community",
+    "ladybug",
+    "duckpgq",
+    "lance-csr",
+    "relate",
+    "relate-bolt",
+    "ladybug4j",
+    "ladybug4j-eager",
+    "ladybug4j-bolt"
+   ]
+  },
+  "aws-all5-main": {
    "profile": "aws-m7a-4xlarge",
    "suite": {
     "rounds": 5,
@@ -177,50 +266,6 @@
     "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
    },
    "engines": [
-    "lance-csr"
-   ]
-  },
-  "aws-all4-main": {
-   "profile": "aws-m7a-4xlarge",
-   "suite": {
-    "rounds": 5,
-    "warmup": {},
-    "timeout_s": 300.0,
-    "measure_budget_s": 300.0,
-    "drop_caches": true
-   },
-   "limits": {
-    "name": "default",
-    "MemoryMax": "56G",
-    "MemorySwapMax": "0"
-   },
-   "env": {
-    "host": {
-     "cpu": "AMD EPYC 9R14",
-     "cpus": 16,
-     "mem_gib": 61.4,
-     "kernel": "7.0.0-1021-aws",
-     "os": "Ubuntu 24.04.5 LTS",
-     "ec2_instance_type": "m7a.4xlarge",
-     "ec2_az": "eu-west-1a"
-    },
-    "python": "3.13.18",
-    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
-    "packages": {
-     "pyarrow": "27.0.0",
-     "duckdb": "2.0.1",
-     "ladybug": "0.24.1",
-     "lance-csr": "0.20.0",
-     "relate-db": "1.7.0",
-     "lb4j-bolt": "0.1.0"
-    },
-    "git": {
-     "sha": "3e038b2500adda1a499e0c48b19bf91ba1deb17e",
-     "dirty": true
-    },
-    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
-   },
-   "engines": [
     "neo4j-community",
     "ladybug",
     "duckpgq",
@@ -247,6 +292,13 @@
   "custom/cycles/c2": "KNOWS rhombi through 100 Persons (4-cycle a-b-c-d with the chord a-c; a = the seed, b.id < d.id)",
   "custom/cycles/c3": "KNOWS 4-cliques through 100 Persons (a = the seed, b.id < c.id < d.id)",
   "custom/cycles/c4": "Persons with two interest Tags in common with one of 100 Persons (Person-Tag 4-cycles; p1 = the seed, t1.id < t2.id)",
+  "custom/datetime/ts1": "Extract year / month / day / hour / minute from Comment.creationDate; per year and month",
+  "custom/datetime/ts2": "ISO day of week and ISO week of Comment.creationDate, day of week of the creator's birthday (DATE)",
+  "custom/datetime/ts3": "Truncate timestamps to month and week, a DATE to month; distinct weeks and birth months per month",
+  "custom/datetime/ts4": "Timestamp to DATE, DATE minus DATE in days (creator's age), comments on the creator's birthday",
+  "custom/datetime/ts5": "Add / subtract day and hour intervals to timestamps on both sides of a filter and in a CASE",
+  "custom/datetime/ts6": "Timestamp to epoch milliseconds and back (shifted by +05:30); per hour of the shifted timestamp",
+  "custom/datetime/ts7": "Window filters against TIMESTAMP and DATE literals (OR of three windows)",
   "custom/degrees/d1": "KNOWS degree distribution (buckets of 10, Persons without friends included)",
   "custom/degrees/d2": "Top 20 Messages by LIKES in-degree",
   "custom/degrees/d3": "Average / max degree per label (zero-degree nodes included), one row per label",

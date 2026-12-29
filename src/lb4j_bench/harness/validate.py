@@ -1,7 +1,8 @@
 """Result correctness, outside timing.
 
-Canonical form: columns by name (lower-cased), ints/decimals -> int/float, floats
-rounded to `digits` significant digits, timestamps -> naive UTC, lists -> tuples,
+Canonical form: columns by name (lower-cased), ints and integral decimals -> int (exact),
+other decimals and floats -> float rounded to `digits` significant digits (integral floats
+below 2**53 -> int), timestamps -> naive UTC, lists -> tuples,
 rows sorted (multiset comparison) unless the query says order matters.
 Empty results are equal regardless of column types (engines type them loosely).
 """
@@ -28,6 +29,8 @@ def _norm(v: Any) -> Any:
     if isinstance(v, int):
         return v
     if isinstance(v, decimal.Decimal):
+        if v.is_finite() and v == v.to_integral_value():
+            return int(v)  # exact, also beyond 2**53 (an INT128 / DECIMAL(38,0) sum vs int64)
         v = float(v)
     if isinstance(v, float):
         if math.isnan(v):

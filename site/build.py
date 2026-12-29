@@ -672,7 +672,7 @@ def main() -> None:
         hosts=hosts(runs), **ctx_common))  # fmt: skip
     top = sf_list[-1]
     home_img = DOCS / "img"
-    sections = home_sections(cfg.get("home_sections", []), rows_by_sf[top], main_engines,
+    sections = home_sections(cfg.get("home_sections", []), runs, rows_by_sf[top], main_engines,
                              baseline, plots, home_img, top, limit_s, eng_cfg)  # fmt: skip
     write(
         DOCS / "index.md",
@@ -695,9 +695,10 @@ def main() -> None:
 
 def home_sections(
     secs: list[dict[str, Any]],
-    rows: list[dict[str, Any]],
-    engines: list[str],
-    base_e: str,
+    runs: list[Run],
+    sf_rows: list[dict[str, Any]],
+    all_engines: list[str],
+    baseline: str,
     plots: Plots,
     img: Path,
     sf: str,
@@ -705,11 +706,22 @@ def home_sections(
     eng_cfg: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """Home-page heatmaps by workload shape (site.toml [[home_sections]]): a row = the queries
-    of one group matching its patterns, over every dataset at this SF; its label carries the
-    baseline's median latency over those queries (the row's typical size)."""
-    idx = {(x["dataset"], x["engine"], x["group"], x["query"]): x for x in rows}
+    of one group matching its patterns, over every dataset at this SF (or over one `run` /
+    `dataset`, against the section's own `baseline`); its label carries the baseline's median
+    latency over those queries (the row's typical size)."""
     out = []
     for sec in secs:
+        rows, base_e, scale, engines = sf_rows, baseline, f"SF {sf}", all_engines
+        if sec.get("dataset"):
+            run = next((r for r in runs if r.name == sec.get("run")), None)
+            doc = run.data.get(sec["dataset"]) if run else None
+            if not doc:
+                continue
+            rows = [{**x, "dataset": sec["dataset"]} for x in doc["rows"]]
+            base_e, scale = sec.get("baseline", baseline), sec["dataset"]
+            ok = {x["engine"] for x in rows if x["status"] == "ok"}
+            engines = [base_e] + [e for e in all_engines if e != base_e and e in ok]
+        idx = {(x["dataset"], x["engine"], x["group"], x["query"]): x for x in rows}
         labels, cellv, used, plain = [], {}, set(), {}  # plain: cells by label without latency
         for row in sec["rows"]:
             pats = row.get("queries", ["*"])
@@ -732,9 +744,11 @@ def home_sections(
         out.append({
             **sec,
             "groups": sorted(used),
+            "baseline": base_e,
+            "scale": scale,
             "heatmap": plots.heatmap(
-                img / f"home-sf{sf}-{sec['key']}-heatmap.svg",
-                f"{sec['title']}: speedup vs {base_e}, SF {sf}", labels, engines, cellv,
+                img / f"home-{scale.replace(' ', '').lower()}-{sec['key']}-heatmap.svg",
+                f"{sec['title']}: speedup vs {base_e}, {scale}", labels, engines, cellv,
                 lmargin=max(17, 3 + max(map(len, labels))),
             ),
             "note": notes(timeout_note([k[0] for k in plain if k[1] == engines[0]], engines,
@@ -761,7 +775,8 @@ def home_temporal(
     if not data:
         return None
     base_e = hc["baseline"]
-    rows = {(x["engine"], x["query"]): x for x in data["rows"]}
+    rows = {(x["engine"], x["query"]): x for x in data["rows"]
+            if x["group"] == hc.get("group", "custom/temporal")}  # fmt: skip
     shown = [base_e] + [
         e for e in engines
         if e != base_e and any(x["engine"] == e and x["status"] == "ok" for x in data["rows"])

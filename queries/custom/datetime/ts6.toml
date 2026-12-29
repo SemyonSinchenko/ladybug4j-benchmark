@@ -1,0 +1,5 @@
+dataset = "snb"
+title = "Timestamp to epoch milliseconds and back (shifted by +05:30); per hour of the shifted timestamp"
+
+[not_implemented]
+lance-csr = "no epoch-to-timestamp conversion (no datetime({epochMillis}), to_timestamp or epoch_ms in lance-csr 0.21)"

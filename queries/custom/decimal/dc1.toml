@@ -1,0 +1,10 @@
+dataset = "temporal"
+title = "Ladder 0: DECIMAL(18,2) to integer cents, summed over every Transfer"
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"

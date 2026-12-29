@@ -1,0 +1,10 @@
+dataset = "temporal"
+title = "CASE banding by DECIMAL thresholds; count and cents per band"
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"

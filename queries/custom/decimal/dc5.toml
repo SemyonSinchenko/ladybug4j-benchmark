@@ -1,0 +1,11 @@
+dataset = "temporal"
+title = "floor / ceil / abs / modulo on DECIMAL(18,2)"
+
+[validate]
+reference = "ladybug"
+
+[not_implemented]
+neo4j-community = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+relate-bolt = "no DECIMAL type: the temporal dataset stores amounts as DECIMAL(18,2); the dataset is not loaded into this engine"
+lance-csr = "no floor / ceil on DECIMAL (lance-csr 0.21: floor does not accept Decimal128(18, 2))"

@@ -127,6 +127,25 @@ rows = [
   { label = "strings", group = "custom/strings" },
   { label = "math", group = "custom/math" },
   { label = "boolean", group = "custom/boolean" },
+  { label = "datetime", group = "custom/datetime" },
+]
+
+# DECIMAL has no Neo4j / Relate support, so it gets its own heatmap on the temporal dataset
+# with the temporal group's reference (ladybug = 1x), right before the temporal heatmap.
+[[home_sections]]
+key = "decimal"
+title = "Analytical: exact DECIMAL arithmetic over scans"
+run = "temporal"
+dataset = "temporal-sf10"
+baseline = "ladybug"
+rows = [
+  { label = "to cents (dc1)", group = "custom/decimal", queries = ["dc1"] },
+  { label = "add / subtract (dc2)", group = "custom/decimal", queries = ["dc2"] },
+  { label = "multiply, scale 6 (dc3)", group = "custom/decimal", queries = ["dc3"] },
+  { label = "fee chain, scale 7 (dc4)", group = "custom/decimal", queries = ["dc4"] },
+  { label = "floor / ceil / abs / mod (dc5)", group = "custom/decimal", queries = ["dc5"] },
+  { label = "CASE bands (dc6)", group = "custom/decimal", queries = ["dc6"] },
+  { label = "all DECIMAL queries", group = "custom/decimal" },
 ]
 
 # Last heatmap on the home page: the temporal group, where the LDBC baseline (Neo4j) does
@@ -169,7 +188,7 @@ about = "The LDBC SNB Business Intelligence read queries."
 [[runs]]
 name = "temporal"
 title = "Temporal / AML (generated transaction graph)"
-about = "custom/temporal on temporal-sf1 (1M transfers) and temporal-sf10 (10M): time windows, exact DECIMAL amounts, time-respecting paths, each with a control twin. Engines without DECIMAL: not implemented."
+about = "custom/temporal on temporal-sf1 (1M transfers) and temporal-sf10 (10M): time windows, exact DECIMAL amounts, time-respecting paths, each with a control twin; and custom/decimal, the DECIMAL arithmetic alone on the same transfers. Engines without DECIMAL: not implemented."
 
 [[runs]]
 name = "spill"
@@ -188,6 +207,8 @@ about = "Memory limit intentionally below the working set; only engines with out
 "custom/strings" = "Regex, starts/ends-with, case functions."
 "custom/math" = "Arithmetic on double and decimal."
 "custom/boolean" = "Complex nested / chained boolean predicates."
+"custom/datetime" = "Date / time functions on a large scan: extract, ISO week day, truncate, to date, date differences, intervals, epoch conversion."
+"custom/decimal" = "Exact DECIMAL(18,2) arithmetic on every transfer of the temporal dataset, without time predicates or paths."
 "custom/sparse" = "Very selective filters on vertices and edges inside traversals."
 "custom/triangles" = "Pure triangle counting."
 "custom/degrees" = "Degree-like queries, 2-hop neighbourhood counting."

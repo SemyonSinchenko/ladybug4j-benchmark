@@ -36,10 +36,12 @@ Each query starts from parameter-chosen nodes (by id or name, or a seed list of 
 {% elif s.key == "analytical" %}
 Each query matches a pattern over a whole node or edge table and aggregates (LSQB, BI, and custom groups without a start node). LDBC BI queries take parameters too, but they select large slices of the graph (a TagClass, a Country, a date range), so LDBC classes them as analytical. Millions of intermediate rows or paths are produced and counted. Speed depends on batch execution and on join algorithms that avoid enumerating every path. Selective filters (`sparse`) reward engines that push the filter into the scan.
 {% elif s.key == "expressions" %}
-Each query scans one or two large tables over a 1-hop pattern: Messages or Comments (millions of rows at SF {{ sf }}) joined to their creator, or FinBench transfers. It evaluates string, arithmetic or boolean expressions on every row and returns a few aggregate rows. The graph part is trivial. The time is the cost of one expression evaluation × millions of rows. That favours engines that evaluate expressions over column batches (vectorized) or compile them, over engines that evaluate them row by row. Compare `ladybug4j` (interpreted expressions) with `ladybug4j-eager` (compiled): same engine, plan and data, only the expression evaluation differs. An engine can lead on point lookups and trail here (or the reverse); the ranking depends on the workload's shape.
+Each query scans one or two large tables over a 1-hop pattern: Messages or Comments (millions of rows at SF {{ sf }}) joined to their creator, or FinBench transfers. It evaluates string, arithmetic, boolean or date / time expressions on every row and returns a few aggregate rows. The graph part is trivial. The time is the cost of one expression evaluation × millions of rows. That favours engines that evaluate expressions over column batches (vectorized) or compile them, over engines that evaluate them row by row. Compare `ladybug4j` (interpreted expressions) with `ladybug4j-eager` (compiled): same engine, plan and data, only the expression evaluation differs. An engine can lead on point lookups and trail here (or the reverse); the ranking depends on the workload's shape.
+{% elif s.key == "decimal" %}
+The same kind of scan with exact DECIMAL(18,2) arithmetic: every transfer of the temporal dataset ({{ s.scale }}: 10M rows), with no time predicate and no path. {{ baseline }} and Relate have no DECIMAL type, so the reference and the 1× column is `{{ s.baseline }}`, as in the temporal heatmap below. These are the DECIMAL operations of the temporal / AML queries on their own and on the same data: a gap here, compared with the temporal heatmap, shows how much of an engine's temporal result comes from DECIMAL arithmetic rather than from time predicates or paths. Ladybug cannot aggregate DECIMAL, so every query sums exact integer units (cents, micros).
 {% endif %}
 
-![{{ s.title }}, SF {{ sf }}]({{ s.heatmap }})
+![{{ s.title }}, {{ s.scale }}]({{ s.heatmap }})
 {% if s.note %}
 
 {{ s.note }}
@@ -49,7 +51,7 @@ Each query scans one or two large tables over a 1-hop pattern: Messages or Comme
 
 ### Temporal / AML
 
-Runs on its own generated transaction graph ({{ temporal.dataset }}: 10M transfers, amounts stored as DECIMAL(18,2)): time windows, risk scores, exact DECIMAL arithmetic and time-respecting paths of 2..4 hops, each with a control twin without its time predicate. {{ baseline }} and the other engines without a DECIMAL type do not load it, so the reference and the 1× column is `{{ temporal.baseline }}`; rows are query families. Per-query numbers and the 1M-transfer scale are on the [temporal run page](./runs/{{ temporal.run }}/).
+Runs on its own generated transaction graph ({{ temporal.dataset }}: 10M transfers, amounts stored as DECIMAL(18,2)): time windows, risk scores, exact DECIMAL arithmetic and time-respecting paths of 2..4 hops, each with a control twin without its time predicate. {{ baseline }} and the other engines without a DECIMAL type do not load it, so the reference and the 1× column is `{{ temporal.baseline }}`; rows are query families. To separate the causes: the DECIMAL arithmetic alone is the heatmap above (`custom/decimal`, same data), the date / time functions alone are the `datetime` row of the expression heatmap (on SNB, against {{ baseline }}). Per-query numbers and the 1M-transfer scale are on the [temporal run page](./runs/{{ temporal.run }}/).
 
 ![Temporal / AML, {{ temporal.dataset }}]({{ temporal.heatmap }})
 {% if temporal.note %}

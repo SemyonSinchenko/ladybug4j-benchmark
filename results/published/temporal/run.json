@@ -1,6 +1,6 @@
 {
  "name": "temporal",
- "run_id": "aws-all5-temporal",
+ "run_id": "aws-all6-temporal",
  "baseline": "neo4j-community",
  "engines": [
   "neo4j-community",
@@ -73,16 +73,53 @@
    "lb4j-bolt": "0.1.0"
   },
   "git": {
-   "sha": "b56a06f755b86bb7c29af75de5b9e6054a0df2ff",
+   "sha": "8b6de2d3b426dbe8591ee94232cbd4ec27ae628b",
    "dirty": true
   },
   "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
  },
  "engine_config": {
+  "neo4j-community": {
+   "version": "2026.11.0",
+   "neo4j_conf": {
+    "db.transaction.timeout": "0",
+    "server.jvm.additional": [
+     "-XX:+UseG1GC"
+    ],
+    "server.memory.heap.initial_size": "20g",
+    "server.memory.heap.max_size": "20g",
+    "server.memory.pagecache.size": "20g"
+   },
+   "client": {
+    "fetch_size": 100000
+   }
+  },
+  "ladybug": {
+   "database": {
+    "buffer_pool_size": 42949672960,
+    "max_num_threads": 16
+   }
+  },
+  "duckpgq": {
+   "settings": {
+    "memory_limit": "40GiB",
+    "threads": 16
+   }
+  },
   "lance-csr": {
    "engine": {
     "use_csr": true,
     "target_partitions": 16
+   }
+  },
+  "relate": {
+   "version": "1.7.0"
+  },
+  "relate-bolt": {
+   "version": "1.7.0",
+   "serve_args": [],
+   "client": {
+    "fetch_size": 100000
    }
   },
   "ladybug4j": {
@@ -131,10 +168,62 @@
    }
   }
  },
- "started": 1798542187.3200586,
- "finished": 1798544308.7551944,
+ "started": 1798560479.4300826,
+ "finished": 1798560585.2631717,
  "merged_from": {
-  "aws-lc21-temporal": {
+  "aws-dc1": {
+   "profile": "aws-m7a-4xlarge",
+   "suite": {
+    "rounds": 5,
+    "warmup": {},
+    "timeout_s": 300.0,
+    "measure_budget_s": 300.0,
+    "drop_caches": true
+   },
+   "limits": {
+    "name": "default",
+    "MemoryMax": "56G",
+    "MemorySwapMax": "0"
+   },
+   "env": {
+    "host": {
+     "cpu": "AMD EPYC 9R14",
+     "cpus": 16,
+     "mem_gib": 61.4,
+     "kernel": "7.0.0-1021-aws",
+     "os": "Ubuntu 24.04.5 LTS",
+     "ec2_instance_type": "m7a.4xlarge",
+     "ec2_az": "eu-west-1a"
+    },
+    "python": "3.13.18",
+    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
+    "packages": {
+     "pyarrow": "27.0.0",
+     "duckdb": "2.0.1",
+     "ladybug": "0.24.1",
+     "lance-csr": "0.21.0",
+     "relate-db": "1.7.0",
+     "lb4j-bolt": "0.1.0"
+    },
+    "git": {
+     "sha": "8b6de2d3b426dbe8591ee94232cbd4ec27ae628b",
+     "dirty": true
+    },
+    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
+   },
+   "engines": [
+    "neo4j-community",
+    "ladybug",
+    "duckpgq",
+    "lance-csr",
+    "relate",
+    "relate-bolt",
+    "ladybug4j",
+    "ladybug4j-eager",
+    "ladybug4j-bolt"
+   ]
+  },
+  "aws-all5-temporal": {
    "profile": "aws-m7a-4xlarge",
    "suite": {
     "rounds": 5,
@@ -175,50 +264,6 @@
     "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
    },
    "engines": [
-    "lance-csr"
-   ]
-  },
-  "aws-all4-temporal": {
-   "profile": "aws-m7a-4xlarge",
-   "suite": {
-    "rounds": 5,
-    "warmup": {},
-    "timeout_s": 300.0,
-    "measure_budget_s": 300.0,
-    "drop_caches": true
-   },
-   "limits": {
-    "name": "default",
-    "MemoryMax": "56G",
-    "MemorySwapMax": "0"
-   },
-   "env": {
-    "host": {
-     "cpu": "AMD EPYC 9R14",
-     "cpus": 16,
-     "mem_gib": 61.4,
-     "kernel": "7.0.0-1021-aws",
-     "os": "Ubuntu 24.04.5 LTS",
-     "ec2_instance_type": "m7a.4xlarge",
-     "ec2_az": "eu-west-1a"
-    },
-    "python": "3.13.18",
-    "java": "openjdk version \"21.0.13.1\" 2026-11-17",
-    "packages": {
-     "pyarrow": "27.0.0",
-     "duckdb": "2.0.1",
-     "ladybug": "0.24.1",
-     "lance-csr": "0.20.0",
-     "relate-db": "1.7.0",
-     "lb4j-bolt": "0.1.0"
-    },
-    "git": {
-     "sha": "3e038b2500adda1a499e0c48b19bf91ba1deb17e",
-     "dirty": true
-    },
-    "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
-   },
-   "engines": [
     "neo4j-community",
     "ladybug",
     "duckpgq",
@@ -232,6 +277,12 @@
   }
  },
  "queries": {
+  "custom/decimal/dc1": "Ladder 0: DECIMAL(18,2) to integer cents, summed over every Transfer",
+  "custom/decimal/dc2": "Add / subtract DECIMAL constants in a filter and in the aggregate (scale 2)",
+  "custom/decimal/dc3": "Multiply by a DECIMAL(5,4) rate (scale grows to 6), exact micros per currency",
+  "custom/decimal/dc4": "Ladder: fee chain (a * 1.08 - a * 0.015 + 25.00) * 0.97 (scale 7) in a filter and in the aggregate",
+  "custom/decimal/dc5": "floor / ceil / abs / modulo on DECIMAL(18,2)",
+  "custom/decimal/dc6": "CASE banding by DECIMAL thresholds; count and cents per band",
   "custom/temporal/a01": "Window 2 days (~1%) + fee filter amount*1.08 > 10000; per-account count and cents",
   "custom/temporal/a01_ctl": "Control for a01 (same query without its time predicate): Window 2 days (~1%) + fee filter amount*1.08 > 10000; per-account count and cents",
   "custom/temporal/a02": "Window 18 days (~10%); distinct senders and transfer count",

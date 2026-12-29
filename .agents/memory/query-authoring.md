@@ -41,6 +41,10 @@ Size heavy patterns against Neo4j at SF1 first (global 4-cycles took it 242 s of
 ## Results and validation
 - Return scalar or list-of-scalar columns only (no nodes/paths/maps).
 - Same column names in every engine's text (compared case-insensitively, by name).
+- Canonical values: integral DECIMALs compare exactly with ints (a 128-bit sum vs int64);
+  other decimals and floats to 9 significant digits. Ladybug cannot sum DECIMAL: sum exact
+  integer units (`CAST(x * CAST(100 AS DECIMAL(3, 0)) AS INT64)`; an untyped `* 100` on a
+  wide DECIMAL overflows precision 38). Examples: `queries/custom/decimal/`.
 - Reference = neo4j-community output; others must match (multiset of rows; floats to
   9 significant digits). Make ORDER BY ... LIMIT deterministic (tie-break by ids).
   If Neo4j cannot express a query (e.g. DECIMAL), set `[validate] reference = "<engine>"`
