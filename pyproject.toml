@@ -16,7 +16,7 @@ dependencies = [
 neo4j = ["lb4j-bolt"]           # neo4j-community (Bolt via native/bolt-arrow)
 ladybug = ["ladybug>=0.24"]
 duckpgq = ["duckdb>=2.0"]        # duckpgq extension is installed at runtime
-lance-csr = ["lance-csr>=0.20", "pylance==15.*"]   # pylance only to write datasets (matches lance-csr's bundled lance)
+lance-csr = ["lance-csr>=0.21", "pylance==15.*"]   # pylance only to write datasets (matches lance-csr's bundled lance)
 relate = ["relate-db>=1.7"]
 # The ladybug4j package itself is built from source by scripts/build-ladybug4j.sh.
 ladybug4j = ["JPype1==1.7.1"]

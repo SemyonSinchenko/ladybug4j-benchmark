@@ -46,6 +46,10 @@ Size heavy patterns against Neo4j at SF1 first (global 4-cycles took it 242 s of
   If Neo4j cannot express a query (e.g. DECIMAL), set `[validate] reference = "<engine>"`
   in its toml; it is never chosen implicitly.
 - lance-csr rejects `//` and `/* */` comments: its overrides carry none.
+- lance-csr (0.21) has no CAST / DECIMAL literal / INTERVAL / duration / date_trunc and its
+  variable-length hops are trails (no repeated edge; separate MATCH clauses do allow repeats).
+  Exact DECIMAL math: multiply the inequality through to integer constants (DECIMAL x int stays
+  DECIMAL). Worked ports: `queries/custom/temporal/NOTES.md`.
 - Neo4j ids are `id:LONG` properties (+ anonymous `:ID(Label)`); integer params match.
 - An override must be semantically identical, changing only syntax the engine lacks.
   If an engine cannot express a query, do not fake it: leave no override (it reports

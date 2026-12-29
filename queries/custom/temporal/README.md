@@ -30,7 +30,8 @@ predicate; the twins scan the same edges.
 | c01-c09 | variable-length time-respecting paths, 2..2 / 2..3 / 2..4 hops, amount >= 15000 on every hop, strictly rising `ts`, first-to-last span < 24 h; each as exists (distinct sources), count (paths) and endpoints (sources < 1000) |
 
 **Engines.** Amounts are DECIMAL(18,2), as in AML systems. Only engines with a DECIMAL type
-load the dataset: ladybug, duckpgq, ladybug4j, ladybug4j-bolt. Neo4j, Relate (both modes) and
-lance-csr are recorded as not implemented. The Cypher texts are Ladybug's
-(`*.ladybug.cypher`, used by ladybug4j as well); `*.sql` are DuckDB ports. Validation
+load the dataset: ladybug, duckpgq, lance-csr (from 0.21.0, reading the Parquet DECIMAL column
+through Arrow), ladybug4j (all modes). Neo4j and Relate (both modes) are recorded as not
+implemented. The Cypher texts are Ladybug's (`*.ladybug.cypher`, used by ladybug4j as well);
+`*.lance-csr.cypher` are lance-csr ports; `*.sql` are DuckDB ports. Validation
 reference: ladybug. See NOTES.md for the semantics of the ports.
