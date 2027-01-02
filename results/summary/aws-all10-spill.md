@@ -7,7 +7,7 @@
 - Git: {'sha': '5d57f6eed42e1e8592c70f7461acc979a9eedecc', 'dirty': True}
 - Merged from runs ['aws-l4j5-spill', 'aws-all9-spill'] (same bindings; per dataset/engine source in run.json `owners`)
 
-Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
+Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `≠` = documented semantic difference (the query's toml says why; also not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
 
 ## snb-sf0.1 — spill/agg
 
@@ -77,7 +77,7 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | so2 | error | error | 27.52s ? | oom | n/s | oom | oom | n/s |
 | **speedup vs neo4j-community** (geomean, n) | – | – | – | – | – | – | – | – |
 
-## Failures and mismatches
+## Failures, mismatches and documented differences (≠)
 
 | dataset | engine | query | status | detail |
 |---|---|---|---|---|

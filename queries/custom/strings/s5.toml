@@ -1,2 +1,12 @@
 dataset = "snb"
 title = "substring + size: Comments about X grouped by X's initial, total content length"
+
+# Documented semantic difference (reported as "differs (documented)", not "wrong result";
+# still excluded from speedups): size() of a STRING counts grapheme clusters in Ladybug and
+# ladybug4j (a letter plus its combining marks is 1), code points in Neo4j and the SQL engines.
+# The Devanagari text in a few Comments (e.g. "इंदिरा प्रियदर्शिनी गांधी", 11 combining marks)
+# makes totalLength differ. Neither engine has a code-point length function, so no override.
+[validate.known_differences]
+ladybug = "size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points"
+ladybug4j = "size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points"
+ladybug4j-bolt = "size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points"

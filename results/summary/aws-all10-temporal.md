@@ -7,7 +7,7 @@
 - Git: {'sha': '5d57f6eed42e1e8592c70f7461acc979a9eedecc', 'dirty': True}
 - Merged from runs ['aws-l4j5-temporal', 'aws-all9-temporal'] (same bindings; per dataset/engine source in run.json `owners`)
 
-Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
+Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `≠` = documented semantic difference (the query's toml says why; also not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
 
 ## temporal-sf1 — custom/decimal
 
@@ -149,7 +149,7 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | c09_ctl | n/i | 160.7 | 21.1 | 316.6 | n/i | n/i | 50.8 | 100.4 | n/i |
 | **speedup vs neo4j-community** (geomean, n) | – | – | – | – | – | – | – | – | – |
 
-## Failures and mismatches
+## Failures, mismatches and documented differences (≠)
 
 | dataset | engine | query | status | detail |
 |---|---|---|---|---|

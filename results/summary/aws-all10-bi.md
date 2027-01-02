@@ -7,7 +7,7 @@
 - Git: {'sha': '5d57f6eed42e1e8592c70f7461acc979a9eedecc', 'dirty': True}
 - Merged from runs ['aws-l4j5-bi', 'aws-all9-bi'] (same bindings; per dataset/engine source in run.json `owners`)
 
-Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
+Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `≠` = documented semantic difference (the query's toml says why; also not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
 
 ## snb-sf0.1 — snb-bi
 
@@ -61,7 +61,7 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | bi20 | error | error | n/i | error | error | error | error | error | error |
 | **speedup vs neo4j-community** (geomean, n) | 1.00× (17) | 1.17× (17) | 11.38× (17) | 0.96× (15) | 0.26× (16) | 0.25× (16) | 6.63× (17) | 4.99× (15) | 2.20× (8) |
 
-## Failures and mismatches
+## Failures, mismatches and documented differences (≠)
 
 | dataset | engine | query | status | detail |
 |---|---|---|---|---|

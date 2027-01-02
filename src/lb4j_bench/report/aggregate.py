@@ -5,6 +5,9 @@ reported as median (p10-p90) over rounds. Validation compares every engine's
 first-round outputs with the reference engine (default neo4j-community, the
 official-implementation baseline) or, for LSQB, with LSQB's expected counts.
 Geometric means vs the baseline only use queries where both engines are ok AND valid.
+A mismatch the query's toml documents as a semantic difference of that engine
+(`[validate.known_differences] <engine> = "<why>"`) is reported as "differs (documented)"
+instead of a wrong result; it is still left out of speedups (the answers differ).
 A second geomean (`count_timeouts=True`) also counts a timeout as the time limit (300 s by
 default) -- a lower bound on that engine's time; it is reported next to the first one.
 """
@@ -25,6 +28,14 @@ import pyarrow.parquet as pq
 from lb4j_bench.harness.validate import compare, lsqb_expected
 
 BASELINE = "neo4j-community"
+
+
+DIFFERS = "differs (documented)"
+
+
+def differs(v: str) -> bool:
+    """A result that does not match its reference: a wrong result or a documented difference."""
+    return v.startswith(("mismatch", DIFFERS))
 
 
 def _read_jsonl(p: Path) -> list[dict[str, Any]]:
@@ -73,11 +84,9 @@ def validate_run(run_dir: Path, queries_root: Path) -> dict[tuple, str]:
         # finish (timeout / oom / error), the others are "unchecked" -- never a silent
         # fallback to another engine.
         qtoml = queries_root / g / f"{q}.toml"
-        want_ref = (
-            tomllib.loads(qtoml.read_text()).get("validate", {}).get("reference")
-            if qtoml.exists()
-            else None
-        )
+        vcfg = tomllib.loads(qtoml.read_text()).get("validate", {}) if qtoml.exists() else {}
+        want_ref = vcfg.get("reference")
+        known = vcfg.get("known_differences", {})
         pref = want_ref or BASELINE
         ref = pref if pref in ok else None
         for e in ok:
@@ -96,7 +105,12 @@ def validate_run(run_dir: Path, queries_root: Path) -> dict[tuple, str]:
             if (d, e, f"{g.replace('/', '__')}__{q}") in differ:
                 out[(d, e, g, q)] = "unchecked (bindings differ from the reference run)"
                 continue
-            out[(d, e, g, q)] = "valid" if not diffs else f"mismatch vs {ref}: {diffs[0]}"
+            if not diffs:
+                out[(d, e, g, q)] = "valid"
+            elif e in known:
+                out[(d, e, g, q)] = f"{DIFFERS}: {known[e]} (vs {ref}: {diffs[0]})"
+            else:
+                out[(d, e, g, q)] = f"mismatch vs {ref}: {diffs[0]}"
     return out
 
 
@@ -149,8 +163,8 @@ def comparable(a: dict[str, Any] | None, b: dict[str, Any] | None) -> bool:
         a
         and b
         and a["status"] == b["status"] == "ok"
-        and not a["validation"].startswith("mismatch")
-        and not b["validation"].startswith("mismatch")
+        and not differs(a["validation"])
+        and not differs(b["validation"])
         and a["median_ms"]
         and b["median_ms"]
     )
@@ -162,7 +176,7 @@ def latency_or_limit(r: dict[str, Any] | None) -> float | None:
         return None
     if r["status"] == "timeout":
         return r["timeout_s"] * 1000 if r.get("timeout_s") else None
-    if r["status"] == "ok" and not r["validation"].startswith("mismatch"):
+    if r["status"] == "ok" and not differs(r["validation"]):
         return r["median_ms"] or None
     return None
 
@@ -206,6 +220,8 @@ def _fmt(r: dict[str, Any]) -> str:
         )
     if r["validation"].startswith("mismatch"):
         return f"~~{r['median_ms']:.1f}~~ ✗"
+    if r["validation"].startswith(DIFFERS):
+        return f"~~{r['median_ms']:.1f}~~ ≠"
     m = r["median_ms"]
     s = f"{m:.1f}" if m < 1000 else f"{m / 1000:.2f}s"
     return s + (" ?" if r["validation"].startswith("unchecked") else "")
@@ -247,7 +263,8 @@ def write_report(
         "",
         "Cells: median latency in ms per query (mean over parameter bindings, median over "
         "measured rounds). `✗` = result differs from the reference (struck-through time is not "
-        "comparable). `?` = unchecked (the reference engine produced no result). "
+        "comparable). `≠` = documented semantic difference (the query's toml says why; also "
+        "not comparable). `?` = unchecked (the reference engine produced no result). "
         "`n/i` = not implemented for that engine; `n/s` = engine lacks the capability "
         "(e.g. no out-of-core execution).",
         "",
@@ -282,12 +299,11 @@ def write_report(
     problems = [
         r
         for r in rows
-        if r["status"] not in ("ok", "not_implemented", "not_supported")
-        or r["validation"].startswith("mismatch")
+        if r["status"] not in ("ok", "not_implemented", "not_supported") or differs(r["validation"])
     ]
     if problems:
         lines += [
-            "## Failures and mismatches",
+            "## Failures, mismatches and documented differences (≠)",
             "",
             "| dataset | engine | query | status | detail |",
             "|---|---|---|---|---|",

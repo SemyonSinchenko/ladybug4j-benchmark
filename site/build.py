@@ -45,6 +45,7 @@ STATUS = [
     ("valid", "valid", "#0aac23"),
     ("unchecked", "unchecked", "#9c9c9c"),
     ("mismatch", "wrong result", "#dc3c3d"),
+    ("differs", "documented difference", "#8a6fc4"),
     ("error", "error", "#f18a59"),
     ("timeout", "timeout", "#fbb315"),
     ("oom", "out of memory", "#7a1f1f"),
@@ -82,6 +83,8 @@ def status_key(row: dict[str, Any]) -> str:
         v = row["validation"]
         if v.startswith("mismatch"):
             return "mismatch"
+        if v.startswith("differs"):
+            return "differs"
         return "unchecked" if v.startswith("unchecked") else "valid"
     if s in ("not_implemented", "not_supported"):
         return "n/a"
@@ -199,7 +202,7 @@ class Plots:
                         r["p90_ms"] or r["median_ms"],
                     )
                     vals += [p[2], p[3]]
-                    (bad if status_key(r) == "mismatch" else ok).append(p)
+                    (bad if status_key(r) in ("mismatch", "differs") else ok).append(p)
             series.append({"name": e, "color": self.colors[e], "ok": ok, "bad": bad})
         if not vals:
             return ""
@@ -400,6 +403,8 @@ def cell(row: dict[str, Any] | None) -> str:
     s = fmt_ms(row["median_ms"])
     if k == "mismatch":
         return f"~~{s}~~ ✗"
+    if k == "differs":
+        return f"~~{s}~~ ≠"
     return s + (" ?" if k == "unchecked" else "")
 
 
@@ -626,7 +631,7 @@ def main() -> None:
                 x
                 for x in doc["rows"]
                 if x["engine"] in rengines
-                and status_key(x) in ("mismatch", "error", "timeout", "oom")
+                and status_key(x) in ("mismatch", "differs", "error", "timeout", "oom")
             ]
             dsecs.append({
                 "dataset": d,
@@ -816,8 +821,8 @@ def comparable(a: dict[str, Any], b: dict[str, Any]) -> bool:
     """Same rule as lb4j_bench.report.aggregate.comparable (kept in sync by hand)."""
     return bool(
         a["status"] == b["status"] == "ok"
-        and not a["validation"].startswith("mismatch")
-        and not b["validation"].startswith("mismatch")
+        and not a["validation"].startswith(("mismatch", "differs"))
+        and not b["validation"].startswith(("mismatch", "differs"))
         and a["median_ms"]
         and b["median_ms"]
     )
@@ -829,7 +834,7 @@ def _latency_or_limit(r: dict[str, Any] | None) -> float | None:
         return None
     if r["status"] == "timeout":
         return r["timeout_s"] * 1000 if r.get("timeout_s") else None
-    if r["status"] == "ok" and not r["validation"].startswith("mismatch"):
+    if r["status"] == "ok" and not r["validation"].startswith(("mismatch", "differs")):
         return r["median_ms"] or None
     return None
 

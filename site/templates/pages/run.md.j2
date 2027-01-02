@@ -75,12 +75,12 @@ The first execution of each binding (warm-up round 0, in a fresh process after a
 
 {% if ds.problems %}
 <details>
-<summary>Failures and wrong results ({{ ds.problems | length }})</summary>
+<summary>Failures, wrong results and documented differences ({{ ds.problems | length }})</summary>
 
 | engine | query | outcome | detail |
 |---|---|---|---|
 {% for p in ds.problems %}
-| {{ p.engine }} | {{ p.group }}/{{ p.query }} | {{ p.status | esc }} | {{ (p.message or p.validation)[:220] | esc }} |
+| {{ p.engine }} | {{ p.group }}/{{ p.query }} | {{ ("documented difference" if (p.validation or "").startswith("differs") else p.status) | esc }} | {{ (p.message or p.validation)[:220] | esc }} |
 {% endfor %}
 
 </details>

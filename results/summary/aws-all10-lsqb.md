@@ -7,7 +7,7 @@
 - Git: {'sha': '5d57f6eed42e1e8592c70f7461acc979a9eedecc', 'dirty': True}
 - Merged from runs ['aws-l4j5-lsqb', 'aws-all9-lsqb'] (same bindings; per dataset/engine source in run.json `owners`)
 
-Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
+Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `≠` = documented semantic difference (the query's toml says why; also not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
 
 ## lsqb-sf0.1 — lsqb
 
@@ -41,7 +41,7 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 
 \* Counting timeouts as the time limit: duckpgq 38.39× (9).
 
-## Failures and mismatches
+## Failures, mismatches and documented differences (≠)
 
 | dataset | engine | query | status | detail |
 |---|---|---|---|---|

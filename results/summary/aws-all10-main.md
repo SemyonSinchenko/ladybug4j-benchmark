@@ -7,7 +7,7 @@
 - Git: {'sha': '5d57f6eed42e1e8592c70f7461acc979a9eedecc', 'dirty': True}
 - Merged from runs ['aws-l4j5-main', 'aws-all9-main'] (same bindings; per dataset/engine source in run.json `owners`)
 
-Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
+Cells: median latency in ms per query (mean over parameter bindings, median over measured rounds). `✗` = result differs from the reference (struck-through time is not comparable). `≠` = documented semantic difference (the query's toml says why; also not comparable). `?` = unchecked (the reference engine produced no result). `n/i` = not implemented for that engine; `n/s` = engine lacks the capability (e.g. no out-of-core execution).
 
 ## snb-sf0.1 — custom/boolean
 
@@ -171,7 +171,7 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | s2 | 270.7 | 14.5 | 25.7 | 44.6 | 18.0 | 19.2 | 7.5 | 10.5 | error |
 | s3 | 138.3 | 38.6 | 20.8 | 250.4 | 13.65s | 13.61s | 41.0 | 45.2 | error |
 | s4 | 11.0 | 3.7 | 8.0 | 7.8 | 9.0 | 10.3 | 10.2 | 17.0 | 11.6 |
-| s5 | 45.8 | ~~10.8~~ ✗ | 8.1 | 9.2 | 116.8 | 120.5 | ~~4.9~~ ✗ | ~~4.9~~ ✗ | error |
+| s5 | 45.8 | ~~10.8~~ ≠ | 8.1 | 9.2 | 116.8 | 120.5 | ~~4.9~~ ≠ | ~~4.9~~ ≠ | error |
 | s6 | 6.8 | 3.8 | 3.7 | 2.4 | 69.2 | 68.9 | 7.6 | 7.8 | error |
 | **speedup vs neo4j-community** (geomean, n) | 1.00× (6) | 5.93× (5) | 4.82× (6) | 2.32× (5) | 0.50× (6) | 0.48× (6) | 5.46× (5) | 4.51× (5) | 0.95× (1) |
 
@@ -422,7 +422,7 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | s2 | 3.20s | 55.0 | 27.9 | 405.1 | 237.0 | 258.3 | 64.5 | 64.6 | error |
 | s3 | 3.94s | 374.8 | 38.5 | 2.07s | timeout | timeout | 1.41s | 1.41s | error |
 | s4 | 40.2 | 3.9 | 11.7 | 10.7 | 6.72s | 6.78s | 9.0 | 10.3 | 29.6 |
-| s5 | 463.1 | ~~42.8~~ ✗ | 9.0 | 66.4 | 1.27s | 1.32s | ~~26.3~~ ✗ | ~~26.8~~ ✗ | error |
+| s5 | 463.1 | ~~42.8~~ ≠ | 9.0 | 66.4 | 1.27s | 1.32s | ~~26.3~~ ≠ | ~~26.8~~ ≠ | error |
 | s6 | 82.8 | 9.1 | 8.0 | 7.7 | 878.2 | 852.0 | 15.3 | 14.3 | error |
 | **speedup vs neo4j-community** (geomean, n) | 1.00× (6) | 20.11× (5) | 33.87× (6) | 5.32× (5) | 0.33×* (5) | 0.32×* (5) | 12.85× (5) | 12.61× (5) | 1.36× (1) |
 
@@ -511,17 +511,17 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | tcr12 | 1.1 | 1.1 | 4.2 | 3.4 | 0.1 | 0.3 | 1.2 | 0.9 | error |
 | **speedup vs neo4j-community** (geomean, n) | 1.00× (18) | 0.43× (18) | 0.39× (18) | 0.11× (18) | 2.51× (18) | 1.23× (18) | 0.57× (18) | 0.56× (18) | 19.92× (3) |
 
-## Failures and mismatches
+## Failures, mismatches and documented differences (≠)
 
 | dataset | engine | query | status | detail |
 |---|---|---|---|---|
-| snb-sf0.1 | ladybug4j | custom/strings/s5 | ok | mismatch vs neo4j-community: b0: row 5: (1178, 'I', 1063, 107963) vs (1178, 'I', 1063, 107974) |
+| snb-sf0.1 | ladybug4j | custom/strings/s5 | ok | differs (documented): size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points (vs neo4j-community: b0: row 5: (1178, 'I', 1063, 107963) vs (1178, 'I', 1063, 107974)) |
 | snb-sf0.1 | ladybug4j-bolt | custom/datetime/ts6 | error | BoltError: unexpected response for PULL: Err(UnknownType("b\"\\xb3I\\xcaK\\xbd'\\x82\\xca#9\\xf1\\xc0\\0\\xb3I\\xcaP\\xb6\\xb3~\\xca\\x10\\xb0v\\0\\0\"")) |
-| snb-sf0.1 | ladybug4j-bolt | custom/strings/s5 | ok | mismatch vs neo4j-community: b0: row 5: (1178, 'I', 1063, 107963) vs (1178, 'I', 1063, 107974) |
+| snb-sf0.1 | ladybug4j-bolt | custom/strings/s5 | ok | differs (documented): size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points (vs neo4j-community: b0: row 5: (1178, 'I', 1063, 107963) vs (1178, 'I', 1063, 107974)) |
 | snb-sf0.1 | ladybug4j-bolt | snb-interactive/ic12 | error | BoltError: Neo4j error `Neo.DatabaseError.General.UnknownError`: java.lang.IllegalStateException: the result is in the bolt format, not in Arrow batches |
-| snb-sf1 | ladybug4j | custom/strings/s5 | ok | mismatch vs neo4j-community: b0: row 2: (13101, 'K', 1601, 1193132) vs (13101, 'K', 1601, 1193153) |
+| snb-sf1 | ladybug4j | custom/strings/s5 | ok | differs (documented): size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points (vs neo4j-community: b0: row 2: (13101, 'K', 1601, 1193132) vs (13101, 'K', 1601, 1193153 |
 | snb-sf1 | ladybug4j-bolt | custom/datetime/ts6 | error | BoltError: unexpected response for PULL: Err(UnknownType("b\"\\xb3I\\xcaK\\xbb\\xcd\\x1c\\xca+U#\\xc0\\0\\xb3I\\xcaP\\xb6\\xb3\\x8a\\xca\\x0b4\\xa7\\0\\0\"")) |
-| snb-sf1 | ladybug4j-bolt | custom/strings/s5 | ok | mismatch vs neo4j-community: b0: row 2: (13101, 'K', 1601, 1193132) vs (13101, 'K', 1601, 1193153) |
+| snb-sf1 | ladybug4j-bolt | custom/strings/s5 | ok | differs (documented): size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points (vs neo4j-community: b0: row 2: (13101, 'K', 1601, 1193132) vs (13101, 'K', 1601, 1193153 |
 | snb-sf1 | ladybug4j-bolt | snb-interactive/ic12 | error | BoltError: Neo4j error `Neo.DatabaseError.General.UnknownError`: java.lang.IllegalStateException: the result is in the bolt format, not in Arrow batches |
 | snb-sf0.1 | neug | custom/boolean/b2 | error | RuntimeError: Failed to execute query: MATCH (p:Person)-[:LIKES]->(m:Post:Comment)-[:HAS_CREATOR]->(c:Person) WHERE (p.gender = c.gender) XOR (p.browserUsed = m.browserUsed) XOR (m.length > 100) RETUR |
 | snb-sf0.1 | neug | custom/boolean/b4 | ok | mismatch vs neo4j-community: b0: row 0: (0, 80565, 911, 80565, 80565) vs (43213, 54269, -41533, 11056, 11056) |
@@ -625,8 +625,8 @@ Cells: median latency in ms per query (mean over parameter bindings, median over
 | snb-sf1 | relate-bolt | custom/degrees/d4 | error | BoltError: unexpected response for PULL: Ok(Failure(Failure { metadata: BoltMap { value: {BoltString { value: "message" }: String(BoltString { value: "This statement tried to build a single value of 2 |
 | snb-sf1 | relate-bolt | custom/sparse/p5 | timeout |  |
 | snb-sf1 | relate-bolt | custom/strings/s3 | timeout |  |
-| snb-sf0.1 | ladybug | custom/strings/s5 | ok | mismatch vs neo4j-community: b0: row 5: (1178, 'I', 1063, 107963) vs (1178, 'I', 1063, 107974) |
-| snb-sf1 | ladybug | custom/strings/s5 | ok | mismatch vs neo4j-community: b0: row 2: (13101, 'K', 1601, 1193132) vs (13101, 'K', 1601, 1193153) |
+| snb-sf0.1 | ladybug | custom/strings/s5 | ok | differs (documented): size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points (vs neo4j-community: b0: row 5: (1178, 'I', 1063, 107963) vs (1178, 'I', 1063, 107974)) |
+| snb-sf1 | ladybug | custom/strings/s5 | ok | differs (documented): size() counts grapheme clusters (letter + combining marks = 1); Neo4j counts code points (vs neo4j-community: b0: row 2: (13101, 'K', 1601, 1193132) vs (13101, 'K', 1601, 1193153 |
 | snb-sf1 | relate | custom/degrees/d3 | error | RelateNativeError: NestedEvaluationBudgetExceeded: nested evaluation exceeds 1000000 passes per statement; nested subqueries compound per level (security budget). |
 | snb-sf1 | relate | custom/degrees/d4 | error | RelateNativeError: This statement tried to build a single value of 256 MB. This is a safety limit protecting against memory exhaustion (not a database limit) — build the value in smaller pieces, or ra |
 | snb-sf1 | relate | custom/sparse/p5 | timeout |  |

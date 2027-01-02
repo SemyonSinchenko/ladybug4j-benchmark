@@ -23,7 +23,7 @@ The benchmark's rules are in [`AGENTS.md`]({{ repo_url ~ "/blob/main/AGENTS.md" 
 
 ## Validation
 
-Before a time is accepted, the first-round outputs of every engine are compared with a reference: {{ baseline }} (the official-implementation baseline) for most queries, LSQB's published expected counts for LSQB, or an explicit per-query reference (e.g. for DECIMAL arithmetic Neo4j cannot express). Results are compared as multisets of rows with float tolerance. A **wrong result** is shown struck through and excluded from speedups; when the reference itself did not finish, results are **unchecked** (`?`) — counted, but marked.
+Before a time is accepted, the first-round outputs of every engine are compared with a reference: {{ baseline }} (the official-implementation baseline) for most queries, LSQB's published expected counts for LSQB, or an explicit per-query reference (e.g. for DECIMAL arithmetic Neo4j cannot express). Results are compared as multisets of rows with float tolerance. A **wrong result** is shown struck through and excluded from speedups. A **documented difference** (`≠`) is a mismatch the query's toml explains as the engine's own definition of a function (e.g. `size()` of a string counting grapheme clusters, not code points) — shown separately from wrong results, but also excluded from speedups; when the reference itself did not finish, results are **unchecked** (`?`) — counted, but marked.
 
 ## Engines
 

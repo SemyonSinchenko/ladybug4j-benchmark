@@ -8,7 +8,10 @@ Update this file when the structure changes; it is the single source of truth fo
 Query toml extras: `engines = [...]` allow-list (others -> status `not_supported`,
 shown `n/s`; used by spill/* to exclude in-memory relate), `[validate] reference`
 (explicit reference engine). If the reference engine has no result, others are
-`unchecked` (`?` in reports) -- no implicit fallback. Spill runs use profile
+`unchecked` (`?` in reports) -- no implicit fallback. `[validate.known_differences]
+<engine> = "<why>"` turns that engine's mismatch into `differs (documented)` (`≠`, its own
+site status, still out of speedups) -- only for a real semantic difference of the engine's
+function (e.g. s5: `size()` = grapheme clusters in Ladybug/ladybug4j), never to hide a bug. Spill runs use profile
 `aws-spill` + limits `spill` (2 GiB cgroup cap, engine budgets ~1 GiB).
 
 Naming: repo/distribution `ladybug4j-benchmark`, import package `lb4j_bench`,
