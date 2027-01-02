@@ -12,6 +12,8 @@ bindings differ from the reference run's are listed in run.json
 (`bindings_mismatch`) and reported as unchecked instead of validated.
 Every source run's metadata (host, git, suite, profile, engine versions) is kept in
 run.json under `merged_from`.
+Results of retired engines (no longer in the engine registry, e.g. `ladybug4j-eager`) are
+left out; the source runs keep them.
 """
 
 from __future__ import annotations
@@ -36,10 +38,12 @@ def merge_runs(raw: Path, name: str, sources: list[str]) -> Path:
     out.mkdir(parents=True)
     metas = {s: json.loads((raw / s / "run.json").read_text()) for s in sources}
 
+    known = set(registry.names())
     owner: dict[tuple[str, str, str, str], str] = {}  # (dataset, engine, group, query) -> run
     for s in sources:
         for r in _jsonl(raw / s / "status.jsonl"):
-            owner.setdefault((r["dataset"], r["engine"], r["group"], r["query"]), s)
+            if r["engine"] in known:
+                owner.setdefault((r["dataset"], r["engine"], r["group"], r["query"]), s)
 
     def key(r: dict[str, Any]) -> tuple[str, str, str, str]:
         return (r["dataset"], r["engine"], r["group"], r["query"])
@@ -79,7 +83,7 @@ def merge_runs(raw: Path, name: str, sources: list[str]) -> Path:
             shutil.copyfile(theirs / f"{stem}.json", out / "bindings" / ds / f"{stem}.json")
 
     order = registry.names()
-    engines = sorted({k[1] for k in owner}, key=lambda e: order.index(e) if e in order else 99)
+    engines = sorted({k[1] for k in owner}, key=order.index)
     first = metas[sources[0]]
     meta = {
         **first,

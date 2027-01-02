@@ -1,7 +1,7 @@
 # Ladybug4j (operator's columnar Java engine), embedded through JPype (in-process JVM).
 # No published releases yet: built from source on the benchmark machine by
 # scripts/build-ladybug4j.sh (javac output is CPU-independent; the commit is recorded).
-commit = "86912b8b8abdbb9ce480c4544bdb407cdf2498c6"
+commit = "53a982614b217c3f56aa761ad5e2ef1c917153bb"
 java_home = "{servers}/ladybug4j/jdk"
 
 # Ladybug4j reads Ladybug storage version 49 = Ladybug 0.22.1 (the `ladybug` engine under
@@ -13,7 +13,9 @@ writer_venv = "{servers}/ladybug-0.22.1-venv"
 log_directory = "{servers}/ladybug4j/logs"
 log_level = "WARNING"
 
-[database]     # ladybug4j.Database(path, **database); spill = true -> spill_dir in workdir
-# Expression stages are never compiled (the engine default, set explicitly so the run records
-# it); `ladybug4j-eager` is the same engine compiling them when a query is prepared.
-codegen = "interpreted"
+[database]     # ladybug4j.Database(path, **database); spill = true -> work_dir in workdir
+# Adaptive code generation (the engine default since 92c580d, set explicitly so the run records
+# it): a query part runs interpreted, is compiled in the background once it has run long enough,
+# and then the faster of the two forms is used. Stage profiles across processes stay off (the
+# Python default). The earlier interpreted/eager split (`ladybug4j-eager`) was retired.
+codegen = "adaptive"

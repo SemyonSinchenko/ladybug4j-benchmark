@@ -1,6 +1,6 @@
 dataset = "snb"
 title = "All (Person, friend's Post with text) pairs sorted by Post content, middle page"
-engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
 # Working set: full sort by Post.content (avg ~116 B; NULL content excluded) of every
 # (Person, friend's Post) pair; SKIP = half the row count (from [params]).
 #   SF0.1: 1.1 M rows; DuckDB needs 192-256 MB without spilling.

@@ -1,6 +1,6 @@
 dataset = "snb"
 title = "Interest-tag matches per (Person, Comment) joined with friends' likes of that Comment"
-engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
 # Working set: join of an aggregate T(a, m) = #interest tags of a on Comment m with the raw
 # (a, m) rows "a friend of a liked m", carrying Comment.length. Neither side is a base table,
 # so the join build side cannot be avoided.

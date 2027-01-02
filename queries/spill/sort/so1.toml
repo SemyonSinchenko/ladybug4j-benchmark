@@ -1,6 +1,6 @@
 dataset = "snb"
 title = "All 2-hop KNOWS paths sorted by both end Persons' last names, middle page"
-engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
 # Working set: full sort (key: 2 short strings + 3 ids) of every 2-hop KNOWS path, a <> c;
 # SKIP = half the row count (from [params]), so a top-k heap cannot shortcut it.
 #   SF0.1: 1.6 M rows; DuckDB needs 128-192 MB without spilling.

@@ -1,6 +1,6 @@
 dataset = "snb"
 title = "Interest-tag matches per (Person, Post) joined with friends' likes per (Person, Post)"
-engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
 # Working set: hash join of two aggregates on (a, m): T(a, m) = #interest tags of a on Post m,
 # F(a, m) = #friends of a who liked m.
 #   SF0.1: T = 1.46 M groups, F = 2.5 M groups; DuckDB needs 256-384 MB without spilling.

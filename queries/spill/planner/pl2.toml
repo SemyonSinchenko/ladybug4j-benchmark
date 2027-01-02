@@ -1,6 +1,6 @@
 dataset = "snb"
 title = "2-hop KNOWS paths per Person (OPTIONAL MATCH, Persons without paths kept), summarized"
-engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
 # Planner trap: "2-hop edge expansion GROUP BY start Person, LEFT JOIN Person".
 #   SF0.1: 1.6 M paths -> 1 639 groups, 182 Persons with zero (DuckDB runs it in < 64 MB).
 #   SF1: ~40-50 M paths -> ~10 k groups. An O(|E|)-sized aggregation/join reservation is

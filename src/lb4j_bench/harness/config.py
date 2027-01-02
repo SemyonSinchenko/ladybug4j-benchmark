@@ -48,7 +48,6 @@ class Paths:
 
     # Engines that serve another engine's database (same storage, different front end).
     SHARED_DB = {
-        "ladybug4j-eager": "ladybug4j",
         "ladybug4j-bolt": "ladybug4j",
         "relate-bolt": "relate",
     }

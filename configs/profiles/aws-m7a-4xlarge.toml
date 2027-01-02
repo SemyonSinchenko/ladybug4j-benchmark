@@ -33,12 +33,6 @@ max_memory = "48GiB"
 [ladybug4j.database]
 threads = 16
 
-[ladybug4j-eager.jvm]
-max_memory = "48GiB"
-
-[ladybug4j-eager.database]
-threads = 16
-
 [ladybug4j-bolt]
 jvm_options = ["-Xms8g", "-Xmx8g"]
 

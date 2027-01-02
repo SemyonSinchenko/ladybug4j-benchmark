@@ -21,19 +21,12 @@ threads = 16
 [lance-csr.engine]
 target_partitions = 16
 
-# Ladybug4j spills to disk (spill_dir / spill_directory). ~1 GiB data budget like the others:
+# Ladybug4j spills to disk (work_dir: spill files go under <work_dir>/spill). ~1 GiB data budget like the others:
 # embedded max_memory 1.5 GiB = 384 MiB heap + 128 MiB overhead + ~1 GiB data.
 [ladybug4j.jvm]
 max_memory = "1536MiB"
 
 [ladybug4j.database]
-threads = 16
-spill = true
-
-[ladybug4j-eager.jvm]
-max_memory = "1536MiB"
-
-[ladybug4j-eager.database]
 threads = 16
 spill = true
 
@@ -43,4 +36,4 @@ jvm_options = ["-Xms384m", "-Xmx384m"]
 [ladybug4j-bolt.database_options]
 threads = 16
 memory_budget_bytes = 1073741824     # 1 GiB
-spill_directory = "{data}/engines/ladybug4j/spill-bolt"
+work_dir = "{data}/engines/ladybug4j/work-bolt"

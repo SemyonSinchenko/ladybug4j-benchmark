@@ -31,7 +31,7 @@ class Ladybug4j(Engine):
         self.codegen = str(ctx.config.get("database", {}).get("codegen", "default"))
         opts = dict(ctx.config.get("database", {}))
         if opts.pop("spill", False):
-            opts["spill_dir"] = str(ctx.workdir / "spill")
+            opts["work_dir"] = str(ctx.workdir / "work")  # spill files: <work_dir>/spill
         self.db = ladybug4j.Database(str(ctx.workdir / "db"), **opts)
         self.conn = ladybug4j.Connection(self.db)
 
@@ -44,10 +44,3 @@ class Ladybug4j(Engine):
 
     def version(self) -> str:
         return f"{self.build_version} ({self.commit}, codegen {self.codegen})"
-
-
-class Ladybug4jEager(Ladybug4j):
-    """The same engine and database, compiling expression stages when a query is prepared."""
-
-    name = "ladybug4j-eager"
-    override_fallbacks = ("ladybug4j", "ladybug")

@@ -1,7 +1,7 @@
 # custom/open
 
 Control group: cold start of the **embedded** engines (ladybug, duckpgq, lance-csr, relate,
-ladybug4j, ladybug4j-eager); Ladybug is the reference and the 1x column. Neo4j and the Bolt
+ladybug4j); Ladybug is the reference and the 1x column. Neo4j and the Bolt
 servers are `not_supported` (`engines = [...]` in each toml): their start-up is a server's.
 Runs on `snb`.
 

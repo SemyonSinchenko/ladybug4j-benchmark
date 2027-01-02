@@ -27,6 +27,9 @@
 # --- Raw run outputs & profiler artifacts ---
 /results/raw/
 /profiles/
+# ladybug4j's default JVM log directory when started without log_directory (the harness
+# sets {servers}/ladybug4j/logs; ad-hoc scripts in the repo root land here)
+.lb4j-logs/
 *.jfr
 *.hprof
 perf.data*

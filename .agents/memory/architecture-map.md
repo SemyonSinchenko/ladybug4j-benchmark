@@ -154,13 +154,14 @@ Relate's default 30 s statement budget is replaced by suite timeout + 5 s.
 
 - Dataset canonical format: parquet (default) vs. CSV per engine loader.
 
-## Ladybug4j (three engines, one database)
+## Ladybug4j (two engines, one database)
 
-- `ladybug4j` (embedded, JPype in the worker, zero-copy Arrow; `codegen = "interpreted"`),
-  `ladybug4j-eager` (same adapter subclass, `codegen = "eager"`) and `ladybug4j-bolt`
-  (Spring Boot Bolt server, `Ladybug4jServer` in harness/servers.py; database option
-  `codegen = "EAGER"`) share `data/engines/ladybug4j/<ds>/db` (`Paths.SHARED_DB`).
-  On the site `ladybug4j-eager` has `mode_of = "ladybug4j"` (not counted as an engine).
+- `ladybug4j` (embedded, JPype in the worker, zero-copy Arrow; `codegen = "adaptive"`) and
+  `ladybug4j-bolt` (Spring Boot Bolt server, `Ladybug4jServer` in harness/servers.py; database
+  option `codegen = "ADAPTIVE"`) share `data/engines/ladybug4j/<ds>/db` (`Paths.SHARED_DB`).
+  Since commit 92c580d the engine has only `interpreted` and `adaptive` modes; the former
+  `ladybug4j-eager` engine was retired (old runs keep its rows; `merge` drops engines that are
+  not in the registry). Spill: `work_dir` (embedded) / `work_dir` database option (Bolt).
 - Ladybug4j reads Ladybug storage version 49 (= Ladybug 0.22.1); the `ladybug` engine
   under test is 0.24.1 (storage 55). `loaders/ladybug4j.py` runs `loaders/ladybug.py`
   in a private venv with the published `ladybug==0.22.1` wheel.

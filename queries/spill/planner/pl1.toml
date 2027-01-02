@@ -1,6 +1,6 @@
 dataset = "snb"
 title = "Friends' Messages per Person (OPTIONAL MATCH, zero kept), log10 histogram of the counts"
-engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-eager", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
+engines = ["neo4j-community", "ladybug", "duckpgq", "lance-csr", "ladybug4j", "ladybug4j-bolt"]   # relate: in-memory only -> not_supported
 # Planner trap: the input is O(|edges|) (Person-KNOWS-Person<-HAS_CREATOR-Message paths) but
 # the GROUP BY is by start Person, so the real state is O(|V|).
 #   SF0.1: 11.7 M paths -> 1 639 groups (DuckDB runs it in < 64 MB).

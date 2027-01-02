@@ -40,6 +40,9 @@ fi
 git -C "$SRC" fetch -q --depth 1 origin "$COMMIT"
 git -C "$SRC" checkout -q --force FETCH_HEAD
 test "$(git -C "$SRC" rev-parse HEAD)" = "$COMMIT"
+# Build from a pristine tree: outputs left by an earlier commit (e.g. generated kernel
+# sources under */build) break an incremental Gradle build.
+git -C "$SRC" clean -q -ffdx
 # The regex engine (safere) is a submodule pinned by the commit; `ladybug` (the C++ engine,
 # test fixtures only) is not needed for the build.
 git -C "$SRC" submodule update -q --init --depth 1 safere

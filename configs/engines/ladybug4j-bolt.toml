@@ -1,12 +1,12 @@
 # Ladybug4j Bolt server (Spring Boot), same build and same database as `ladybug4j`.
 # Server args: --ladybug4j.database.options.<key>=<value> from [database_options];
 # JVM flags from jvm_options (JAVA_OPTS). Auth disabled, loopback only (like Neo4j here).
-commit = "86912b8b8abdbb9ce480c4544bdb407cdf2498c6"
+commit = "53a982614b217c3f56aa761ad5e2ef1c917153bb"
 jvm_options = []
 
 [database_options]
-# Bolt runs with eager code generation (expression stages compiled when a query is prepared).
-codegen = "EAGER"
+# Adaptive code generation, as the embedded engine (the engine default; set so the run records it).
+codegen = "ADAPTIVE"
 
 [client]
 fetch_size = 100000

@@ -23,12 +23,6 @@ max_memory = "2GiB"            # heap = 1/4, rest = data budget
 [ladybug4j.database]
 threads = 2
 
-[ladybug4j-eager.jvm]
-max_memory = "2GiB"            # heap = 1/4, rest = data budget
-
-[ladybug4j-eager.database]
-threads = 2
-
 [ladybug4j-bolt]
 jvm_options = ["-Xms512m", "-Xmx512m"]
 

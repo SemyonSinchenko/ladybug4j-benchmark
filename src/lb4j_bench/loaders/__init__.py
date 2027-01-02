@@ -13,7 +13,6 @@ _LOADERS = {
     "lance-csr": "lance_csr",
     "relate": "relate",
     "ladybug4j": "ladybug4j",
-    "ladybug4j-eager": "ladybug4j",  # same database as ladybug4j
     "ladybug4j-bolt": "ladybug4j",  # same database as ladybug4j
     "relate-bolt": "relate",  # same database as relate
     "neug": "neug",

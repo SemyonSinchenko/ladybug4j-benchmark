@@ -2,10 +2,9 @@
 # Engine order = column / legend order everywhere. Colors are the 8 validated categorical
 # slots; a color follows its engine on every page, never its rank. The Bolt variants only
 # appear on the Bolt page (bolt_page_only), so they wear their engine's color there
-# (relate-bolt = relate, ladybug4j-bolt = ladybug4j) and the slot that frees goes to
-# ladybug4j-eager. Adjacent-pair checks pass for every page's set: the 8 non-Bolt engines in
-# this order (exactly the palette's slot order 1-8), and neo4j-community / relate-bolt /
-# ladybug4j-bolt.
+# (relate-bolt = relate, ladybug4j-bolt = ladybug4j). Adjacent-pair checks pass for every
+# page's set: the 7 non-Bolt engines in this order (the palette's slots 1-7), and
+# neo4j-community / relate-bolt / ladybug4j-bolt.
 
 baseline = "neo4j-community"
 
@@ -111,27 +110,19 @@ repo = "https://github.com/SemyonSinchenko/ladybug4j"
 license = "WTFPL or Apache-2.0"
 language = "Java"
 type = "embedded / server (Bolt)"
-table_note = "No releases yet; built from commit {commit}. Reads Ladybug storage; also runs as `ladybug4j-eager` (compiled expressions)."
+table_note = "No releases yet; built from commit {commit}. Reads Ladybug storage; adaptive code generation."
 unreleased = true   # version column "–"; {commit} in table_note = the pinned commit of the runs
 color = "#6a4ce2"
 access = "Embedded (JVM via JPype, Arrow)"
 source = "Built from source at a pinned commit (no releases yet)"
-about = "Columnar Java engine reading Ladybug storage; expression stages interpreted (`codegen = interpreted`, the engine default)."
-
-[[engines]]
-name = "ladybug4j-eager"
-color = "#ec4647"
-mode_of = "ladybug4j"   # an execution mode of ladybug4j, not counted as an engine
-access = "Embedded (JVM via JPype, Arrow)"
-source = "Built from source at a pinned commit (no releases yet)"
-about = "The same ladybug4j build and database as `ladybug4j`, compiling expression stages when a query is prepared (`codegen = eager`)."
+about = "Columnar Java engine reading Ladybug storage; adaptive code generation (`codegen = adaptive`, the engine default): a query part starts interpreted, is compiled in the background once it has run long enough, and the faster form is used."
 
 [[engines]]
 name = "ladybug4j-bolt"
 color = "#6a4ce2"
 access = "Bolt 5.0 server"
 source = "Built from source at a pinned commit (no releases yet)"
-about = "The same ladybug4j build and database as `ladybug4j`, behind its Bolt server, with eager code generation (`codegen = EAGER`)."
+about = "The same ladybug4j build and database as `ladybug4j`, behind its Bolt server, with the same adaptive code generation (`codegen = ADAPTIVE`)."
 
 # Home page, TL;DR: the LDBC-derived and custom groups at the largest SF, split by workload
 # shape instead of by suite. A row = the queries of `group` matching `queries` (fnmatch,

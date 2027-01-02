@@ -1,6 +1,6 @@
 {
  "name": "spill",
- "run_id": "aws-all8-spill",
+ "run_id": "aws-all10-spill",
  "baseline": "neo4j-community",
  "engines": [
   "neo4j-community",
@@ -9,7 +9,6 @@
   "lance-csr",
   "relate",
   "ladybug4j",
-  "ladybug4j-eager",
   "ladybug4j-bolt",
   "neug"
  ],
@@ -20,16 +19,14 @@
   "lance-csr": "embedded",
   "relate": "embedded",
   "ladybug4j": "embedded",
-  "ladybug4j-eager": "embedded",
   "ladybug4j-bolt": "server",
   "neug": "embedded"
  },
  "engine_versions": {
   "duckpgq": "duckdb 2.0.1, duckpgq 7e300af593",
   "ladybug": "0.24.1",
-  "ladybug4j": "0.1.0 (86912b8, codegen interpreted)",
-  "ladybug4j-bolt": "0.1.0 (86912b8)",
-  "ladybug4j-eager": "0.1.0 (86912b8, codegen eager)",
+  "ladybug4j": "0.1.0 (53a9826, codegen adaptive)",
+  "ladybug4j-bolt": "0.1.0 (53a9826)",
   "lance-csr": "0.21.0",
   "neo4j-community": "2026.11.0",
   "neug": null,
@@ -74,28 +71,49 @@
    "lb4j-bolt": "0.1.0"
   },
   "git": {
-   "sha": "052c93f176420b2613ce62916f1d5edb156a075e",
+   "sha": "5d57f6eed42e1e8592c70f7461acc979a9eedecc",
    "dirty": true
   },
   "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
  },
  "engine_config": {
-  "lance-csr": {
-   "engine": {
-    "use_csr": true,
-    "target_partitions": 16
+  "ladybug4j": {
+   "commit": "53a982614b217c3f56aa761ad5e2ef1c917153bb",
+   "java_home": "/home/ubuntu/lb4j/servers/ladybug4j/jdk",
+   "writer_version": "0.22.1",
+   "writer_venv": "/home/ubuntu/lb4j/servers/ladybug-0.22.1-venv",
+   "jvm": {
+    "log_directory": "/home/ubuntu/lb4j/servers/ladybug4j/logs",
+    "log_level": "WARNING",
+    "max_memory": "1536MiB"
+   },
+   "database": {
+    "codegen": "adaptive",
+    "threads": 16,
+    "spill": true
    }
   },
-  "neug": {
-   "database": {
-    "buffer_strategy": "M_FULL"
+  "ladybug4j-bolt": {
+   "commit": "53a982614b217c3f56aa761ad5e2ef1c917153bb",
+   "jvm_options": [
+    "-Xms384m",
+    "-Xmx384m"
+   ],
+   "database_options": {
+    "codegen": "ADAPTIVE",
+    "threads": 16,
+    "memory_budget_bytes": 1073741824,
+    "work_dir": "/home/ubuntu/lb4j/data/engines/ladybug4j/work-bolt"
+   },
+   "client": {
+    "fetch_size": 100000
    }
   }
  },
- "started": 1798569860.1114757,
- "finished": 1798569860.2731822,
+ "started": 1798849258.935204,
+ "finished": 1798851074.7144732,
  "merged_from": {
-  "aws-ng-spill": {
+  "aws-l4j5-spill": {
    "profile": "aws-spill",
    "suite": {
     "rounds": 5,
@@ -131,16 +149,17 @@
      "lb4j-bolt": "0.1.0"
     },
     "git": {
-     "sha": "052c93f176420b2613ce62916f1d5edb156a075e",
+     "sha": "5d57f6eed42e1e8592c70f7461acc979a9eedecc",
      "dirty": true
     },
     "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
    },
    "engines": [
-    "neug"
+    "ladybug4j",
+    "ladybug4j-bolt"
    ]
   },
-  "aws-all5-spill": {
+  "aws-all9-spill": {
    "profile": "aws-spill",
    "suite": {
     "rounds": 5,
@@ -172,10 +191,11 @@
      "ladybug": "0.24.1",
      "lance-csr": "0.21.0",
      "relate-db": "1.7.0",
+     "neug": "0.4.1",
      "lb4j-bolt": "0.1.0"
     },
     "git": {
-     "sha": "b56a06f755b86bb7c29af75de5b9e6054a0df2ff",
+     "sha": "5d57f6eed42e1e8592c70f7461acc979a9eedecc",
      "dirty": true
     },
     "bolt_arrow_rustflags": "-C target-cpu=native (rustc 1.101.0 (4fe83d837 2026-12-22))"
@@ -187,8 +207,8 @@
     "lance-csr",
     "relate",
     "ladybug4j",
-    "ladybug4j-eager",
-    "ladybug4j-bolt"
+    "ladybug4j-bolt",
+    "neug"
    ]
   }
  },

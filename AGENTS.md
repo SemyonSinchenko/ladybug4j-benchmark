@@ -18,7 +18,7 @@ stricter harness and broader workloads.
 | DuckPGQ           | candidate |
 | lance-csr         | candidate |
 | NeuG              | candidate (alibaba/neug, embedded, published wheel; no DECIMAL, so not in `temporal` / `decimal`; in-memory, not in spill groups) |
-| ladybug4j         | candidate (operator's columnar Java engine): `ladybug4j` embedded (JPype, Arrow; interpreted expressions), `ladybug4j-eager` (same, eager code generation) and `ladybug4j-bolt` (Bolt server, eager code generation) |
+| ladybug4j         | candidate (operator's columnar Java engine): `ladybug4j` embedded (JPype, Arrow) and `ladybug4j-bolt` (Bolt server), both with adaptive code generation (the engine default; the former `ladybug4j-eager` mode was retired) |
 
 Project name `ladybug4j-benchmark`, package `lb4j_bench`, CLI `lb4j-bench`.
 
